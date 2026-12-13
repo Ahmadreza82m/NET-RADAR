@@ -28,6 +28,12 @@ class AppNavigationSmokeTest {
     }
 
     @Test
+    fun settingsScreenIsReachable() {
+        composeRule.onNodeWithText("تنظیمات").performClick()
+        composeRule.onNodeWithText("تنظیمات NETRADAR").assertIsDisplayed()
+    }
+
+    @Test
     fun historyScreenIsReachable() {
         composeRule.onNodeWithText("عملکرد").performClick()
         composeRule.onNodeWithText("تاریخچه عملکرد").assertIsDisplayed()
