@@ -6,7 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.abs
 
-data class SpeedTestResult(val downloadMbps: Double, val uploadMbps: Double, val pingMs: Double, val jitterMs: Double)
+data class SpeedTestResult(val downloadMbps: Double, val uploadMbps: Double, val pingMs: Double, val jitterMs: Double, val testedAt: Long = System.currentTimeMillis())
 
 class SpeedTestEngine(private val endpoint: String = "https://speed.cloudflare.com") {
     suspend fun run(onStage: (String) -> Unit): SpeedTestResult = withContext(Dispatchers.IO) {
