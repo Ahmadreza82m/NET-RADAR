@@ -192,17 +192,19 @@ object MlabNdt7Engine {
         previousBytes: AtomicLong,
         previousElapsed: AtomicLong
     ): Double {
-        val currentBytes = response.appInfo.numBytes.toLong()
-        val currentElapsed = response.appInfo.elapsedTime
+        val currentBytes = response.appInfo.numBytes
+            .takeIf { it.isFinite() && it >= 0.0 }
+            ?.coerceAtMost(Long.MAX_VALUE.toDouble())
+            ?.toLong() ?: 0L
+        val currentElapsed = response.appInfo.elapsedTime.coerceAtLeast(0L)
         val oldBytes = previousBytes.getAndSet(currentBytes)
         val oldElapsed = previousElapsed.getAndSet(currentElapsed)
-        val deltaBytes = currentBytes - oldBytes
-        val deltaElapsed = currentElapsed - oldElapsed
-        return if (oldElapsed > 0L && deltaBytes > 0L && deltaElapsed > 0L) {
-            deltaBytes.toDouble() * 8.0 / deltaElapsed.toDouble()
-        } else {
-            DataConverter.mbps(response)
-        }
+        return NdtMeasurementMath.intervalMbps(
+            currentBytes = currentBytes,
+            currentElapsedMicros = currentElapsed,
+            previousBytes = oldBytes,
+            previousElapsedMicros = oldElapsed
+        ) ?: DataConverter.mbps(response)
     }
 
 }
