@@ -93,7 +93,7 @@ object MlabNdt7Engine {
                             val jitter = jitterSamples.average().takeIf { it.isFinite() } ?: 0.0
                             val downloadTcp = downloadServerMeasurement.get()?.tcpInfo
                             val retransmissionPct = if (downloadTcp?.bytesSent != null && downloadTcp.bytesSent > 0L && downloadTcp.bytesRetrans != null) {
-                                downloadTcp.bytesRetrans.toDouble() * 100.0 / downloadTcp.bytesSent.toDouble()
+                                (downloadTcp.bytesRetrans.toDouble() * 100.0 / downloadTcp.bytesSent.toDouble()).coerceIn(0.0, 100.0)
                             } else -1.0
                             val serverTcp = uploadServerMeasurement.get()?.tcpInfo
                             val serverUploadMbps = if (serverTcp?.bytesReceived != null && (serverTcp.elapsedTime ?: 0L) > 0L) {
