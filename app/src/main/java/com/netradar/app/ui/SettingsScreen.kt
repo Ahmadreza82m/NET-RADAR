@@ -59,7 +59,8 @@ fun SettingsScreen() {
                 "رضایت داده‌های M-Lab",
                 if (hasConsent) "رضایت فعلی ثبت شده است؛ برای درخواست دوباره آن را لغو کن." else "برای تست NDT7 هنوز رضایتی ثبت نشده است."
             ) {
-                pendingAction = "consent"
+                if (hasConsent) pendingAction = "consent"
+                else message = "هنوز رضایت M-Lab ثبت نشده است؛ اولین بار که تست سرعت را اجرا کنید، توضیحات کامل نمایش داده می‌شود."
             }
             HorizontalDivider(color = Color(0xFF29394E))
             SettingsAction(Icons.Rounded.Policy, "سیاست حریم خصوصی M-Lab", "نحوه جمع‌آوری و انتشار داده‌های تست.") {
