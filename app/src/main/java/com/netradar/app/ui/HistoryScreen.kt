@@ -70,9 +70,11 @@ fun HistoryScreen() {
 
 @Composable
 private fun HistoryTrendCard(data: List<SpeedTestResult>) {
-    val averageDownload = data.map { it.downloadMbps }.average().takeIf { it.isFinite() } ?: 0.0
-    val averageUpload = data.map { it.uploadMbps }.average().takeIf { it.isFinite() } ?: 0.0
-    val maximum = (data.maxOfOrNull { maxOf(it.downloadMbps, it.uploadMbps) } ?: 0.0).coerceAtLeast(1.0)
+    val downloadValues = data.map { it.downloadMbps }.filter { it.isFinite() && it >= 0.0 }
+    val uploadValues = data.map { it.uploadMbps }.filter { it.isFinite() && it >= 0.0 }
+    val averageDownload = downloadValues.average().takeIf { it.isFinite() } ?: 0.0
+    val averageUpload = uploadValues.average().takeIf { it.isFinite() } ?: 0.0
+    val maximum = (downloadValues + uploadValues).maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
     Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -111,7 +113,7 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
                 fun makePath(selector: (SpeedTestResult) -> Double): Pair<Path, List<Offset>> {
                     val points = data.mapIndexed { index, item ->
                         val x = if (data.size == 1) (left + right) / 2f else left + (right - left) * index / (data.size - 1).toFloat()
-                        val y = bottom - (bottom - top) * (selector(item) / maximum).toFloat().coerceIn(0f, 1f)
+                        val metric = selector(item).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0\n                        val y = bottom - (bottom - top) * (metric / maximum).toFloat().coerceIn(0f, 1f)
                         Offset(x, y)
                     }
                     val path = Path()
@@ -132,8 +134,8 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
 }
 
 private fun formatHistoryBytes(bytes: Long): String {
-    val mb = bytes / 1_000_000.0
-    return if (mb >= 1.0) "%.1f MB".format(mb) else "%.0f KB".format(bytes / 1_000.0)
+    val safeBytes = bytes.coerceAtLeast(0L)\n    val mb = safeBytes / 1_000_000.0
+    return if (mb >= 1.0) "%.1f MB".format(mb) else "%.0f KB".format(safeBytes / 1_000.0)
 }
 
 @Composable
@@ -180,7 +182,7 @@ private fun HistoryValue(label: String, value: Double, unit: String, modifier: M
     Column(modifier) {
         Text(label, color = Muted, fontSize = 9.sp, maxLines = 2, lineHeight = 11.sp)
         Spacer(Modifier.height(4.dp))
-        Text(if (value < 0.0) "—" else "%.1f".format(value), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(if (!value.isFinite() || value < 0.0) "—" else "%.1f".format(value), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text(unit, color = Muted, fontSize = 8.sp)
     }
 }
