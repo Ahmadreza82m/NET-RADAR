@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +41,25 @@ fun SpeedTestScreen() {
     var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showPrivacyConsent by remember { mutableStateOf(false) }
+    var hasMlabConsent by remember { mutableStateOf(context.getSharedPreferences("netradar_privacy", 0).getBoolean("mlab_ndt7_consent", false)) }
+
+    val runTest: () -> Unit = {
+        if (!running) {
+            running = true; error = null; result = null
+            scope.launch {
+                try {
+                    val completed = MlabNdt7Engine.run { stage = it }
+                    withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
+                    result = completed
+                    stage = "اندازه‌گیری کامل شد"
+                } catch (e: Exception) {
+                    error = e.message ?: "خطا در اجرای تست"
+                    stage = "تست کامل نشد"
+                } finally { running = false }
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 22.dp).padding(top = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -77,18 +98,7 @@ fun SpeedTestScreen() {
                 Spacer(Modifier.height(18.dp))
                 Button(onClick = {
                     if (!running) {
-                        running = true; error = null; result = null
-                        scope.launch {
-                            try {
-                                val completed = SpeedTestEngine().run { stage = it }
-                                withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
-                                result = completed
-                                stage = "اندازه‌گیری کامل شد"
-                            } catch (e: Exception) {
-                                error = e.message ?: "خطا در اجرای تست"
-                                stage = "تست کامل نشد"
-                            } finally { running = false }
-                        }
+                        if (hasMlabConsent) runTest() else showPrivacyConsent = true
                     }
                 }, enabled = !running, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(52.dp)) {
                     Text(if (running) "در حال آزمایش…" else "شروع تست سرعت", fontWeight = FontWeight.Bold)
@@ -133,6 +143,36 @@ fun SpeedTestScreen() {
                 Text("تست با پروتکل NDT7 روی سرور نزدیک M-Lab انجام می‌شود؛ نتایج فنی این سرویس در مجموعه‌داده عمومی آن ثبت می‌شوند.", color = Muted, fontSize = 10.sp)
             }
         }
+    }
+
+    if (showPrivacyConsent) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyConsent = false },
+            containerColor = Panel,
+            title = { Text("اطلاع‌رسانی حریم خصوصی", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text(
+                        "برای اجرای تست NDT7، سرورهای Measurement Lab (M-Lab) آدرس IP عمومی، زمان تست و داده‌های فنی اتصال را دریافت می‌کنند و نتایج را به‌صورت عمومی و ماندگار منتشر می‌کنند. این تست فقط ترافیک آزمایشی تولید می‌کند و سابقه وب‌گردی، فایل‌ها یا محتوای شخصی شما را ارسال نمی‌کند.",
+                        color = Muted, fontSize = 12.sp, lineHeight = 19.sp
+                    )
+                    TextButton(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.measurementlab.net/privacy/")))
+                    }) { Text("مطالعه سیاست حریم خصوصی M-Lab", color = Cyan) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    context.getSharedPreferences("netradar_privacy", 0).edit().putBoolean("mlab_ndt7_consent", true).apply()
+                    hasMlabConsent = true
+                    showPrivacyConsent = false
+                    runTest()
+                }) { Text("می‌پذیرم و ادامه می‌دهم", color = Cyan) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPrivacyConsent = false }) { Text("انصراف", color = Muted) }
+            }
+        )
     }
 }
 
