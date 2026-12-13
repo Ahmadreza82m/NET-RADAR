@@ -27,6 +27,10 @@ object MlabNdt7Engine {
         val startedAt = System.currentTimeMillis()
         val lastDownloadProgressAt = AtomicLong(0L)
         val lastUploadProgressAt = AtomicLong(0L)
+        val lastDownloadBytes = AtomicLong(0L)
+        val lastDownloadElapsed = AtomicLong(0L)
+        val lastUploadBytes = AtomicLong(0L)
+        val lastUploadElapsed = AtomicLong(0L)
         val download = AtomicReference<ClientResponse?>(null)
         val upload = AtomicReference<ClientResponse?>(null)
         val uploadServerMeasurement = AtomicReference<Measurement?>(null)
@@ -53,8 +57,9 @@ object MlabNdt7Engine {
             }
             override fun onDownloadProgress(clientResponse: ClientResponse) {
                 val now = System.currentTimeMillis()
-                if (now - lastDownloadProgressAt.getAndSet(now) >= 180L) {
-                    val speed = DataConverter.mbps(clientResponse)
+                val previous = lastDownloadProgressAt.get()
+                if (now - previous >= 180L && lastDownloadProgressAt.compareAndSet(previous, now)) {
+                    val speed = intervalMbps(clientResponse, lastDownloadBytes, lastDownloadElapsed)
                     if (speed > 0.0) downloadSpeeds.add(speed)
                     mainHandler.post {
                         onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed))
@@ -65,8 +70,9 @@ object MlabNdt7Engine {
 
             override fun onUploadProgress(clientResponse: ClientResponse) {
                 val now = System.currentTimeMillis()
-                if (now - lastUploadProgressAt.getAndSet(now) >= 180L) {
-                    val speed = DataConverter.mbps(clientResponse)
+                val previous = lastUploadProgressAt.get()
+                if (now - previous >= 180L && lastUploadProgressAt.compareAndSet(previous, now)) {
+                    val speed = intervalMbps(clientResponse, lastUploadBytes, lastUploadElapsed)
                     if (speed > 0.0) uploadSpeeds.add(speed)
                     mainHandler.post {
                         onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed))
@@ -157,6 +163,24 @@ object MlabNdt7Engine {
         } catch (e: Exception) {
             test.stopTest()
             throw e
+        }
+    }
+
+    private fun intervalMbps(
+        response: ClientResponse,
+        previousBytes: AtomicLong,
+        previousElapsed: AtomicLong
+    ): Double {
+        val currentBytes = response.appInfo.numBytes.toLong()
+        val currentElapsed = response.appInfo.elapsedTime
+        val oldBytes = previousBytes.getAndSet(currentBytes)
+        val oldElapsed = previousElapsed.getAndSet(currentElapsed)
+        val deltaBytes = currentBytes - oldBytes
+        val deltaElapsed = currentElapsed - oldElapsed
+        return if (oldElapsed > 0L && deltaBytes > 0L && deltaElapsed > 0L) {
+            deltaBytes.toDouble() * 8.0 / deltaElapsed.toDouble()
+        } else {
+            DataConverter.mbps(response)
         }
     }
 
