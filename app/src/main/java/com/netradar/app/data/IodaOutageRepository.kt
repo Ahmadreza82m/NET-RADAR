@@ -59,6 +59,43 @@ internal fun extractIodaRows(body: String, collectionKeys: List<String>): JSONAr
     throw IllegalStateException("ساختار پاسخ با قالب شناخته‌شده IODA مطابقت ندارد.")
 }
 
+internal fun parseIodaOutageEvent(
+    item: JSONObject,
+    countryCode: String,
+    requestedUntil: Long
+): PublicOutageEvent? {
+    val locationPath = item.optString("location").split("/")
+    val entityType = item.optString("entityType").ifBlank { locationPath.getOrNull(0).orEmpty() }
+    val entityCode = item.optString("entityCode").ifBlank { locationPath.getOrNull(1).orEmpty() }
+    // Never invent a country identity when the source omits its entity metadata.
+    if (!entityType.equals("country", true) || !entityCode.equals(countryCode, true)) return null
+
+    val start = item.optLong("from", item.optLong("start", 0L))
+    if (start <= 0L) return null
+    val untilTime = item.optLong("until", 0L).takeIf { it > 0L } ?: 0L
+    // IODA may clip an event's end to the requested window's upper bound.
+    // Neither the clipped end nor a supplied duration proves the outage has recovered.
+    val endIsClipped = untilTime >= requestedUntil
+    val isOngoing = if (untilTime > 0L && !endIsClipped) false else null
+    val duration = if (endIsClipped || untilTime <= 0L) {
+        0L
+    } else {
+        val sourceDuration = item.optLong("duration", 0L)
+        (if (sourceDuration > 0L) sourceDuration else untilTime - start)
+            .coerceIn(0L, 31L * 86_400L)
+    }
+
+    return PublicOutageEvent(
+        source = item.optString("datasource", "IODA"),
+        countryCode = entityCode,
+        location = item.optString("location_name", "ایران"),
+        startedAt = start,
+        durationSeconds = duration,
+        score = item.optDouble("score", 0.0).takeIf { it.isFinite() } ?: 0.0,
+        isOngoing = isOngoing
+    )
+}
+
 class IodaOutageRepository(
     countryCode: String = "IR",
     private val baseUrl: String = "https://api.ioda.inetintel.cc.gatech.edu/v2"
@@ -146,34 +183,7 @@ class IodaOutageRepository(
             val events = buildList {
                 for (i in 0 until data.length()) {
                     val item = data.optJSONObject(i) ?: continue
-                    val locationPath = item.optString("location").split("/")
-                    val entityType = item.optString("entityType").ifBlank { locationPath.getOrNull(0).orEmpty() }
-                    val entityCode = item.optString("entityCode").ifBlank { locationPath.getOrNull(1).orEmpty() }
-                    // Never invent a country identity when the source omits its entity metadata.
-                    if (!entityType.equals("country", true) || !entityCode.equals(countryCode, true)) continue
-                    val start = item.optLong("from", item.optLong("start", 0L))
-                    if (start <= 0L) continue
-                    val untilTime = item.optLong("until", 0L).takeIf { it > 0L } ?: 0L
-                    // IODA may clip an event's end to the requested window's upper bound.
-                    // A clipped end is not evidence that the outage has recovered.
-                    val endIsClipped = untilTime >= until
-                    val isOngoing = if (untilTime > 0L && !endIsClipped) false else null
-                    val sourceDuration = item.optLong("duration", 0L)
-                    val duration = when {
-                        sourceDuration > 0L -> sourceDuration.coerceAtMost(31L * 86_400L)
-                        start > 0L && untilTime > 0L && !endIsClipped ->
-                            (untilTime - start).coerceIn(0L, 31L * 86_400L)
-                        else -> 0L
-                    }
-                    add(PublicOutageEvent(
-                        source = item.optString("datasource", "IODA"),
-                        countryCode = entityCode,
-                        location = item.optString("location_name", "ایران"),
-                        startedAt = start,
-                        durationSeconds = duration,
-                        score = item.optDouble("score", 0.0).takeIf { it.isFinite() } ?: 0.0,
-                        isOngoing = isOngoing
-                    ))
+                    parseIodaOutageEvent(item, countryCode, until)?.let(::add)
                 }
             }.sortedByDescending { it.startedAt }
             OutageFeedState.Loaded(events, System.currentTimeMillis())
