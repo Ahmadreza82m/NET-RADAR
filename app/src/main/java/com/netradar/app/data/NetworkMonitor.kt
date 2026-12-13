@@ -10,8 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -30,10 +29,15 @@ class NetworkMonitor(context: Context) : AutoCloseable {
     private val manager = appContext.getSystemService(ConnectivityManager::class.java)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stateLock = Any()
-    private val eventWriteMutex = Mutex()
+    private val eventQueue = Channel<Triple<NetworkEventType, NetworkSnapshot, String>>(Channel.UNLIMITED)
     private var previous = readSnapshot()
     private val _state = MutableStateFlow(previous)
     val state = _state.asStateFlow()
+    private val eventWriter = ioScope.launch {
+        for ((event, snapshot, detail) in eventQueue) {
+            runCatching { NetworkEventStore(appContext).use { it.record(event, snapshot, detail) } }
+        }
+    }
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = refresh()
@@ -51,6 +55,7 @@ class NetworkMonitor(context: Context) : AutoCloseable {
 
     override fun close() {
         runCatching { manager.unregisterNetworkCallback(callback) }
+        eventQueue.close()
         ioScope.cancel()
     }
 
@@ -81,11 +86,7 @@ class NetworkMonitor(context: Context) : AutoCloseable {
                 NetworkEventType.QUALITY_DEGRADED -> "کیفیت پاسخ‌گویی مقصدهای آزمایشی افت کرده است."
                 NetworkEventType.QUALITY_RECOVERED -> "کیفیت پاسخ‌گویی مقصدهای آزمایشی بهبود یافته است."
             }
-            ioScope.launch {
-                eventWriteMutex.withLock {
-                    runCatching { NetworkEventStore(appContext).use { it.record(event, current, detail) } }
-                }
-            }
+            eventQueue.trySend(Triple(event, current, detail))
         }
     }
 
