@@ -46,12 +46,12 @@ object MlabNdt7Engine {
             }
             override fun onDownloadProgress(clientResponse: ClientResponse) {
                 val speed = DataConverter.mbps(clientResponse)
-                mainHandler.post { onStage("دریافت از شبکه اندازه‌گیری: %.1f Mbps".format(speed)) }
+                mainHandler.post { onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed)) }
             }
 
             override fun onUploadProgress(clientResponse: ClientResponse) {
                 val speed = DataConverter.mbps(clientResponse)
-                mainHandler.post { onStage("ارسال به شبکه اندازه‌گیری: %.1f Mbps".format(speed)) }
+                mainHandler.post { onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed)) }
             }
 
             override fun onMeasurementDownloadProgress(measurement: Measurement) {
