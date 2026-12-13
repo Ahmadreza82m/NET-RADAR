@@ -14,9 +14,7 @@ data class PublicOutageEvent(
     val startedAt: Long,
     val durationSeconds: Long,
     val score: Double
-) {
-    val isOngoing: Boolean get() = durationSeconds <= 0L
-}
+)
 
 data class PublicNetworkAlert(
     val asn: String,
@@ -43,13 +41,13 @@ class IodaOutageRepository(
     private val countryCode: String = "IR",
     private val baseUrl: String = "https://api.ioda.inetintel.cc.gatech.edu/v2"
 ) {
-
     suspend fun fetchNetworkAlerts(days: Int = 7): NetworkAlertFeedState = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
             val until = System.currentTimeMillis() / 1000
             val from = until - days.coerceIn(1, 31) * 86_400L
             val url = "$baseUrl/outages/alerts?entityType=asn&relatedTo=country/$countryCode&from=$from&until=$until&limit=100"
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            val activeConnection = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 12_000
                 readTimeout = 18_000
@@ -57,13 +55,12 @@ class IodaOutageRepository(
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("User-Agent", "NETRADAR-Android/1.0 (personal network diagnostics)")
             }
-            val code = connection.responseCode
+            connection = activeConnection
+            val code = activeConnection.responseCode
             if (code !in 200..299) {
-                connection.disconnect()
                 return@withContext NetworkAlertFeedState.Failed("منبع هشدارهای IODA پاسخ HTTP $code داد.")
             }
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            connection.disconnect()
+            val body = activeConnection.inputStream.bufferedReader().use { it.readText() }
             val trimmed = body.trim()
             val root = if (trimmed.startsWith("{")) JSONObject(trimmed) else JSONObject()
             val data = when {
@@ -103,15 +100,18 @@ class IodaOutageRepository(
             NetworkAlertFeedState.Loaded(alerts, System.currentTimeMillis())
         } catch (e: Exception) {
             NetworkAlertFeedState.Failed(e.message ?: "دریافت هشدارهای شبکه ناموفق بود.")
+        } finally {
+            connection?.disconnect()
         }
     }
 
     suspend fun fetchRecent(days: Int = 7): OutageFeedState = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
         try {
             val until = System.currentTimeMillis() / 1000
             val from = until - days.coerceIn(1, 31) * 86_400L
             val url = "$baseUrl/outages/events?entityType=country&entityCode=$countryCode&from=$from&until=$until&limit=100&format=ioda"
-            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            val activeConnection = (URL(url).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 12_000
                 readTimeout = 18_000
@@ -119,13 +119,12 @@ class IodaOutageRepository(
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("User-Agent", "NETRADAR-Android/1.0 (personal network diagnostics)")
             }
-            val code = connection.responseCode
+            connection = activeConnection
+            val code = activeConnection.responseCode
             if (code !in 200..299) {
-                connection.disconnect()
                 return@withContext OutageFeedState.Failed("منبع IODA پاسخ HTTP $code داد.")
             }
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
-            connection.disconnect()
+            val body = activeConnection.inputStream.bufferedReader().use { it.readText() }
             val trimmed = body.trim()
             val root = if (trimmed.startsWith("{")) JSONObject(trimmed) else JSONObject()
             val data = when {
@@ -164,6 +163,8 @@ class IodaOutageRepository(
             OutageFeedState.Loaded(events, System.currentTimeMillis())
         } catch (e: Exception) {
             OutageFeedState.Failed(e.message ?: "دریافت اطلاعات IODA ناموفق بود.")
+        } finally {
+            connection?.disconnect()
         }
     }
 }
