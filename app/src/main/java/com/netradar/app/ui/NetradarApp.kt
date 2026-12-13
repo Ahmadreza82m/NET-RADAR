@@ -143,7 +143,7 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             QuickMetric("تأخیر", latest?.pingMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Icons.Rounded.NetworkPing, Modifier.weight(1f))
-            QuickMetric("نوسان", latest?.jitterMs?.takeIf { it > 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Icons.Rounded.Waves, Modifier.weight(1f))
+            QuickMetric("نوسان", latest?.jitterMs?.takeIf { it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Icons.Rounded.Waves, Modifier.weight(1f))
         }
         Spacer(Modifier.height(22.dp))
         Surface(color = Color(0xFF112B3A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().clickable { onOpenTest() }) {
