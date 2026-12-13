@@ -41,7 +41,18 @@ class NetworkMonitoringService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val preferences = getSharedPreferences(PREFS, MODE_PRIVATE)
         if (intent?.action == ACTION_STOP) {
+            preferences.edit().putBoolean(KEY_ENABLED, false).apply()
+            monitorJob?.cancel()
+            qualityJob?.cancel()
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // START_STICKY may restart a killed service with a null intent. Respect
+        // the user's persisted opt-in instead of silently re-enabling monitoring.
+        if (intent == null && !preferences.getBoolean(KEY_ENABLED, false)) {
             stopSelf()
             return START_NOT_STICKY
         }
