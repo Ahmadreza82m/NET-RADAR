@@ -65,6 +65,15 @@ private fun HistoryCard(item: SpeedTestResult) {
                 HistoryValue("پینگ", item.pingMs, "ms")
                 HistoryValue("جیتر", item.jitterMs, "ms")
             }
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = Color(0xFF29394E))
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                HistoryValue("تأخیر زیر بار دانلود", item.downloadLatencyMs, "ms")
+                HistoryValue("تأخیر زیر بار آپلود", item.uploadLatencyMs, "ms")
+                HistoryValue("افزایش دانلود", item.downloadBufferbloatMs, "ms")
+                HistoryValue("افزایش آپلود", item.uploadBufferbloatMs, "ms")
+            }
         }
     }
 }
