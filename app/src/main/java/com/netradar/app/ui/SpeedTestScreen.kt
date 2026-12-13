@@ -22,7 +22,7 @@ import kotlin.math.sin
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.netradar.app.data.SpeedTestEngine
+import com.netradar.app.data.MlabNdt7Engine
 import com.netradar.app.data.SpeedTestResult
 import com.netradar.app.data.SpeedTestHistoryStore
 import androidx.compose.ui.platform.LocalContext
@@ -130,7 +130,7 @@ fun SpeedTestScreen() {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Info, null, tint = Cyan)
                 Spacer(Modifier.width(10.dp))
-                Text("تست از سرور عمومی Cloudflare استفاده می‌کند؛ نتیجه به مسیر شبکه و ظرفیت سرور وابسته است.", color = Muted, fontSize = 10.sp)
+                Text("تست با پروتکل NDT7 روی سرور نزدیک M-Lab انجام می‌شود؛ نتایج فنی این سرویس در مجموعه‌داده عمومی آن ثبت می‌شوند.", color = Muted, fontSize = 10.sp)
             }
         }
     }
