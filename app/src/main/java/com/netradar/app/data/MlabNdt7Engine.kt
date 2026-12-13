@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 object MlabNdt7Engine {
     private val mutex = Mutex()
@@ -36,6 +37,8 @@ object MlabNdt7Engine {
         val baselineRtt = CopyOnWriteArrayList<Double>()
         val downloadRtt = CopyOnWriteArrayList<Double>()
         val uploadRtt = CopyOnWriteArrayList<Double>()
+        val downloadSpeeds = CopyOnWriteArrayList<Double>()
+        val uploadSpeeds = CopyOnWriteArrayList<Double>()
 
         fun recordRtt(measurement: Measurement, target: CopyOnWriteArrayList<Double>) {
             measurement.tcpInfo?.rtt?.let { if (it > 0) target.add(it / 1000.0) }
@@ -52,6 +55,7 @@ object MlabNdt7Engine {
                 val now = System.currentTimeMillis()
                 if (now - lastDownloadProgressAt.getAndSet(now) >= 180L) {
                     val speed = DataConverter.mbps(clientResponse)
+                    if (speed > 0.0) downloadSpeeds.add(speed)
                     mainHandler.post {
                         onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed))
                         onProgress(SpeedTestProgress(SpeedDirection.DOWNLOAD, speed, now - startedAt))
@@ -63,6 +67,7 @@ object MlabNdt7Engine {
                 val now = System.currentTimeMillis()
                 if (now - lastUploadProgressAt.getAndSet(now) >= 180L) {
                     val speed = DataConverter.mbps(clientResponse)
+                    if (speed > 0.0) uploadSpeeds.add(speed)
                     mainHandler.post {
                         onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed))
                         onProgress(SpeedTestProgress(SpeedDirection.UPLOAD, speed, now - startedAt))
@@ -134,7 +139,9 @@ object MlabNdt7Engine {
                                     uploadMetricSource = if (serverUploadMbps != null) "server" else "client-estimate",
                                     tcpRetransmissionPct = retransmissionPct,
                                     downloadBytes = down.appInfo.numBytes.toLong(),
-                                    uploadBytes = up.appInfo.numBytes.toLong()
+                                    uploadBytes = up.appInfo.numBytes.toLong(),
+                                    downloadVariationPct = variationPct(downloadSpeeds.toList()),
+                                    uploadVariationPct = variationPct(uploadSpeeds.toList())
                                 )
                             )
                         }
@@ -151,6 +158,15 @@ object MlabNdt7Engine {
             test.stopTest()
             throw e
         }
+    }
+
+    private fun variationPct(samples: List<Double>): Double {
+        val valid = samples.filter { it.isFinite() && it > 0.0 }
+        if (valid.size < 3) return -1.0
+        val mean = valid.average()
+        if (mean <= 0.0) return -1.0
+        val variance = valid.sumOf { (it - mean) * (it - mean) } / valid.size
+        return (sqrt(variance) / mean * 100.0).coerceIn(0.0, 300.0)
     }
 
     private fun median(values: List<Double>): Double {
