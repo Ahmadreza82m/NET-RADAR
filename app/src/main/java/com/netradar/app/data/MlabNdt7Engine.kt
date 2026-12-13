@@ -85,7 +85,8 @@ object MlabNdt7Engine {
                             val base = median(baselineRtt.toList()).takeIf { it > 0.0 } ?: median(allRtt)
                             val downLoaded = median(downloadRtt.toList()).takeIf { it > 0.0 } ?: base
                             val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: base
-                            val jitter = allRtt.zipWithNext { a, b -> abs(a - b) }.average().takeIf { it.isFinite() } ?: 0.0
+                            val jitterSamples = downloadRtt.zipWithNext { a, b -> abs(a - b) } + uploadRtt.zipWithNext { a, b -> abs(a - b) }
+                            val jitter = jitterSamples.average().takeIf { it.isFinite() } ?: 0.0
                             completed.complete(
                                 SpeedTestResult(
                                     downloadMbps = DataConverter.mbps(down),
