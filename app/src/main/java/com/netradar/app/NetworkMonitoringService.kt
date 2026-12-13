@@ -63,10 +63,11 @@ class NetworkMonitoringService : Service() {
                     val results = runCatching { NetworkDiagnostics().run() }.getOrNull()
                     if (!results.isNullOrEmpty()) {
                         val reachable = results.count { it.state != ProbeState.UNREACHABLE }
+                        val failed = results.size - reachable
                         val slow = results.count { it.state == ProbeState.SLOW }
                         val latencies = results.mapNotNull { it.latencyMs }.sorted()
                         val medianLatency = if (latencies.isEmpty()) 0L else latencies[latencies.size / 2]
-                        val degraded = reachable == 0 || slow >= 2 || medianLatency >= 1_800L
+                        val degraded = failed >= 2 || slow >= 2 || medianLatency >= 1_800L
                         if (previousDegraded == null || previousDegraded != degraded) {
                             if (previousDegraded != null || degraded) {
                                 val type = if (degraded) NetworkEventType.QUALITY_DEGRADED else NetworkEventType.QUALITY_RECOVERED
