@@ -77,7 +77,10 @@ internal class Uploader(
         var bytes = ByteString.of(*ByteArray(MIN_MESSAGE_SIZE))
         while (currentTimeInMicroseconds() - started < MAX_RUN_TIME && totalBytesSent < maxUploadBytes) {
             bytes = PayloadTransformer.performDynamicTuning(bytes, ws.queueSize(), totalBytesSent)
-            if (totalBytesSent + bytes.size > maxUploadBytes) break
+            if (totalBytesSent + bytes.size > maxUploadBytes) {
+                ws.close(1000, "NETRADAR upload data limit reached")
+                break
+            }
             if (ws.queueSize() + bytes.size < MAX_QUEUE_SIZE) {
                 if (!ws.send(bytes)) break
                 totalBytesSent += bytes.size
