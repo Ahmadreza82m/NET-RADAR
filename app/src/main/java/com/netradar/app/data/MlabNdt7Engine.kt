@@ -1,0 +1,114 @@
+package com.netradar.app.data
+
+import android.os.Handler
+import android.os.Looper
+import net.measurementlab.ndt7.android.NDTTest
+import net.measurementlab.ndt7.android.models.ClientResponse
+import net.measurementlab.ndt7.android.models.Measurement
+import net.measurementlab.ndt7.android.utils.DataConverter
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
+
+object MlabNdt7Engine {
+    private val mutex = Mutex()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    suspend fun run(onStage: (String) -> Unit): SpeedTestResult = mutex.withLock {
+        val completed = CompletableDeferred<SpeedTestResult>()
+        val remaining = AtomicInteger(2)
+        val download = AtomicReference<ClientResponse?>(null)
+        val upload = AtomicReference<ClientResponse?>(null)
+        val firstError = AtomicReference<Throwable?>(null)
+        val baselineRtt = CopyOnWriteArrayList<Double>()
+        val downloadRtt = CopyOnWriteArrayList<Double>()
+        val uploadRtt = CopyOnWriteArrayList<Double>()
+
+        fun recordRtt(measurement: Measurement, target: CopyOnWriteArrayList<Double>) {
+            measurement.tcpInfo?.rtt?.let { if (it > 0) target.add(it / 1000.0) }
+            measurement.tcpInfo?.minRtt?.let { if (it > 0) baselineRtt.add(it / 1000.0) }
+        }
+
+        val test = object : NDTTest() {
+            override fun onDownloadProgress(clientResponse: ClientResponse) {
+                val speed = DataConverter.mbps(clientResponse)
+                mainHandler.post { onStage("دریافت از شبکه اندازه‌گیری: %.1f Mbps".format(speed)) }
+            }
+
+            override fun onUploadProgress(clientResponse: ClientResponse) {
+                val speed = DataConverter.mbps(clientResponse)
+                mainHandler.post { onStage("ارسال به شبکه اندازه‌گیری: %.1f Mbps".format(speed)) }
+            }
+
+            override fun onMeasurementDownloadProgress(measurement: Measurement) {
+                recordRtt(measurement, downloadRtt)
+            }
+
+            override fun onMeasurementUploadProgress(measurement: Measurement) {
+                recordRtt(measurement, uploadRtt)
+            }
+
+            override fun onFinished(clientResponse: ClientResponse?, error: Throwable?, testType: NDTTest.TestType) {
+                if (testType == NDTTest.TestType.DOWNLOAD_AND_UPLOAD) {
+                    completed.completeExceptionally(error ?: IllegalStateException("اتصال به سرورهای M-Lab کامل نشد."))
+                    return
+                }
+                if (error != null) firstError.compareAndSet(null, error)
+                when (testType) {
+                    NDTTest.TestType.DOWNLOAD -> download.set(clientResponse)
+                    NDTTest.TestType.UPLOAD -> upload.set(clientResponse)
+                    else -> Unit
+                }
+                if (remaining.decrementAndGet() == 0) {
+                    val failure = firstError.get()
+                    if (failure != null) {
+                        completed.completeExceptionally(failure)
+                    } else {
+                        val down = download.get()
+                        val up = upload.get()
+                        if (down == null || up == null) {
+                            completed.completeExceptionally(IllegalStateException("نتیجه کامل از سرور اندازه‌گیری دریافت نشد."))
+                        } else {
+                            val allRtt = (downloadRtt + uploadRtt).toList()
+                            val base = median(baselineRtt.toList()).takeIf { it > 0.0 } ?: median(allRtt)
+                            val downLoaded = median(downloadRtt.toList()).takeIf { it > 0.0 } ?: base
+                            val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: base
+                            val jitter = allRtt.zipWithNext { a, b -> abs(a - b) }.average().takeIf { it.isFinite() } ?: 0.0
+                            completed.complete(
+                                SpeedTestResult(
+                                    downloadMbps = DataConverter.mbps(down),
+                                    uploadMbps = DataConverter.mbps(up),
+                                    pingMs = base,
+                                    jitterMs = jitter,
+                                    downloadLatencyMs = downLoaded,
+                                    uploadLatencyMs = upLoaded
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        mainHandler.post { onStage("در حال یافتن نزدیک‌ترین سرور اندازه‌گیری M-Lab") }
+        test.startTest(NDTTest.TestType.DOWNLOAD_AND_UPLOAD)
+        try {
+            withTimeout(65_000) { completed.await() }
+        } catch (e: Exception) {
+            test.stopTest()
+            throw e
+        }
+    }
+
+    private fun median(values: List<Double>): Double {
+        if (values.isEmpty()) return 0.0
+        val sorted = values.sorted()
+        val middle = sorted.size / 2
+        return if (sorted.size % 2 == 0) (sorted[middle - 1] + sorted[middle]) / 2.0 else sorted[middle]
+    }
+}
