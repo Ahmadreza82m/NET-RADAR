@@ -41,13 +41,14 @@ import kotlinx.coroutines.CancellationException
 fun SpeedTestScreen() {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var running by remember { mutableStateOf(false) }
+    var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
+    var result by remember { mutableStateOf<SpeedTestResult?>(null) }
     val gaugeProgress by animateFloatAsState(
         targetValue = ((result?.downloadMbps ?: 0.0) / 500.0).toFloat().coerceIn(0f, 1f),
         animationSpec = tween(850), label = "speedGauge"
     )
-    var running by remember { mutableStateOf(false) }
-    var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
-    var result by remember { mutableStateOf<SpeedTestResult?>(null) }
+
     var error by remember { mutableStateOf<String?>(null) }
     var testJob by remember { mutableStateOf<Job?>(null) }
     var showPrivacyConsent by remember { mutableStateOf(false) }
