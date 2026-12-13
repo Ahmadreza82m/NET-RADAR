@@ -54,7 +54,7 @@ fun NetradarApp(network: NetworkSnapshot) {
             when (selected) {
                 Destination.HOME -> Dashboard(network)
                 Destination.TEST -> SpeedTestScreen()
-                Destination.EVENTS -> PlaceholderScreen("مرکز اختلالات", "داده‌های چندمنبعی پس از اتصال منابع عمومی نمایش داده می‌شوند.")
+                Destination.EVENTS -> NetworkCenterScreen(network)
                 Destination.HISTORY -> HistoryScreen()
             }
         }
