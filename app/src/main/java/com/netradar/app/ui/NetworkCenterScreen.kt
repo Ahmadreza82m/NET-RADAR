@@ -1,0 +1,151 @@
+package com.netradar.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netradar.app.data.*
+import com.netradar.app.ui.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun NetworkCenterScreen(network: NetworkSnapshot) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var probes by remember { mutableStateOf<List<ProbeResult>>(emptyList()) }
+    var events by remember { mutableStateOf<List<NetworkEvent>>(emptyList()) }
+    var checking by remember { mutableStateOf(false) }
+    var checkedAt by remember { mutableStateOf<Long?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun loadEvents() {
+        scope.launch { events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } } }
+    }
+    LaunchedEffect(Unit) { loadEvents() }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 20.dp)) {
+        Text("NETWORK OPERATIONS", color = Cyan, fontSize = 10.sp, letterSpacing = 2.sp)
+        Text("مرکز وضعیت شبکه", color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        Surface(color = Panel, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(25.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("وضعیت اتصال این دستگاه", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(if (network.validated) "اینترنت توسط اندروید تأیید شده" else if (network.connected) "شبکه متصل؛ اینترنت تأیید نشده" else "دستگاه آفلاین است", color = Muted, fontSize = 11.sp)
+                    }
+                    val statusColor = if (network.validated) Good else Warning
+                    Surface(color = statusColor.copy(alpha = .14f), shape = RoundedCornerShape(30.dp)) {
+                        Text(if (network.validated) "فعال" else "نامشخص", color = statusColor, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                    }
+                }
+                Spacer(Modifier.height(15.dp))
+                HorizontalDivider(color = Color(0xFF29394E))
+                Spacer(Modifier.height(13.dp))
+                Text("آزمایش دسترسی به چند مقصد مستقل", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("این بررسی فقط مسیر اینترنت همین گوشی را می‌سنجد؛ گزارش قطعی سراسری یا وضعیت اپراتورها نیست.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = {
+                    checking = true; error = null
+                    scope.launch {
+                        try {
+                            probes = NetworkDiagnostics().run()
+                            checkedAt = System.currentTimeMillis()
+                        } catch (e: Exception) { error = e.message ?: "خطا در بررسی شبکه" }
+                        finally { checking = false }
+                    }
+                }, enabled = !checking, modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) {
+                    if (checking) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
+                    else Icon(Icons.Rounded.NetworkCheck, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (checking) "در حال بررسی مقصدها…" else "اجرای بررسی شبکه", fontWeight = FontWeight.Bold)
+                }
+                if (error != null) Text(error!!, color = Danger, fontSize = 11.sp)
+                checkedAt?.let {
+                    Text("آخرین بررسی: " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(it)), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+        }
+        if (probes.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Text("نتیجه مقصدها", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Spacer(Modifier.height(8.dp))
+            probes.forEach { ProbeCard(it) }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("رخدادهای ثبت‌شده", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            TextButton(onClick = { loadEvents() }) { Icon(Icons.Rounded.Refresh, null, tint = Cyan); Text("بروزرسانی", color = Cyan, fontSize = 10.sp) }
+        }
+        if (events.isEmpty()) {
+            Text("هنوز رخداد تغییری ثبت نشده است.", color = Muted, fontSize = 11.sp)
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+                items(events, key = { it.id }) { EventCard(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProbeCard(probe: ProbeResult) {
+    val color = when (probe.state) { ProbeState.REACHABLE -> Good; ProbeState.SLOW -> Warning; ProbeState.UNREACHABLE -> Danger }
+    val label = when (probe.state) { ProbeState.REACHABLE -> "در دسترس"; ProbeState.SLOW -> "کند"; ProbeState.UNREACHABLE -> "ناموفق" }
+    Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(color, RoundedCornerShape(50)))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(probe.name, color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(probe.detail, color = Muted, fontSize = 9.sp, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(label, color = color, fontSize = 10.sp)
+                Text(probe.latencyMs?.let { "${it} ms" } ?: "—", color = Muted, fontSize = 10.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventCard(event: NetworkEvent) {
+    val icon = when (event.type) {
+        NetworkEventType.CONNECTED, NetworkEventType.INTERNET_RESTORED -> Icons.Rounded.Wifi
+        NetworkEventType.DISCONNECTED, NetworkEventType.INTERNET_LOST -> Icons.Rounded.WifiOff
+        NetworkEventType.NETWORK_CHANGED -> Icons.Rounded.SwapHoriz
+    }
+    val color = when (event.type) {
+        NetworkEventType.CONNECTED, NetworkEventType.INTERNET_RESTORED -> Good
+        NetworkEventType.DISCONNECTED, NetworkEventType.INTERNET_LOST -> Danger
+        NetworkEventType.NETWORK_CHANGED -> Warning
+    }
+    val time = remember(event.occurredAt) { SimpleDateFormat("MM/dd  HH:mm:ss", Locale.getDefault()).format(Date(event.occurredAt)) }
+    Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(event.detail, color = TextPrimary, fontSize = 11.sp)
+                Text("${event.networkLabel}  •  $time", color = Muted, fontSize = 9.sp)
+            }
+        }
+    }
+}
