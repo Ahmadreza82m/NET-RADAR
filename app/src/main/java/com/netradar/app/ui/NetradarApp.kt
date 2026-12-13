@@ -1,0 +1,174 @@
+package com.netradar.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.netradar.app.data.NetworkSnapshot
+import com.netradar.app.ui.theme.*
+
+private enum class Destination(val title: String) {
+    HOME("نمای کلی"), TEST("تست سرعت"), EVENTS("اختلالات"), HISTORY("عملکرد")
+}
+
+@Composable
+fun NetradarApp(network: NetworkSnapshot) {
+    var selected by remember { mutableStateOf(Destination.HOME) }
+    Scaffold(
+        containerColor = Ink,
+        bottomBar = {
+            NavigationBar(containerColor = Color(0xFF0D1727), tonalElevation = 0.dp) {
+                val items = listOf(
+                    Destination.HOME to Icons.Rounded.Radar,
+                    Destination.TEST to Icons.Rounded.Speed,
+                    Destination.EVENTS to Icons.Rounded.Public,
+                    Destination.HISTORY to Icons.Rounded.Timeline
+                )
+                items.forEach { (destination, icon) ->
+                    NavigationBarItem(
+                        selected = selected == destination,
+                        onClick = { selected = destination },
+                        icon = { Icon(icon, contentDescription = destination.title) },
+                        label = { Text(destination.title, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Cyan, selectedTextColor = Cyan,
+                            indicatorColor = Color(0xFF18364A), unselectedIconColor = Muted,
+                            unselectedTextColor = Muted
+                        )
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1A2C), Ink))).padding(padding)) {
+            when (selected) {
+                Destination.HOME -> Dashboard(network)
+                Destination.TEST -> PlaceholderScreen("تست هوشمند سرعت", "موتور اندازه‌گیری در حال توسعه است.")
+                Destination.EVENTS -> PlaceholderScreen("مرکز اختلالات", "داده‌های چندمنبعی پس از اتصال منابع عمومی نمایش داده می‌شوند.")
+                Destination.HISTORY -> PlaceholderScreen("تاریخچه عملکرد", "نتایج تست‌ها و رخدادهای شبکه اینجا ذخیره می‌شوند.")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dashboard(network: NetworkSnapshot) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Column {
+                Text("NETRADAR", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                Text("NETWORK INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+            }
+            Surface(shape = RoundedCornerShape(50), color = Color(0xFF142B3A)) {
+                Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).background(if (network.validated) Good else Warning, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (network.validated) "آنلاین" else if (network.connected) "محدود" else "آفلاین", color = TextPrimary, fontSize = 11.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        Text("وضعیت اتصال", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
+        Surface(color = Panel, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Color(0xFF1B3448), shape = RoundedCornerShape(14.dp), modifier = Modifier.size(46.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(if (network.connected) Icons.Rounded.Wifi else Icons.Rounded.WifiOff, null, tint = Cyan, modifier = Modifier.size(24.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(network.label, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                        Text(if (network.validated) "دسترسی اینترنت تأیید شده" else if (network.connected) "اتصال برقرار؛ اینترنت تأیید نشده" else "هیچ شبکه فعالی شناسایی نشد", color = Muted, fontSize = 11.sp)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+                }
+                Spacer(Modifier.height(18.dp))
+                HorizontalDivider(color = Color(0xFF26364B))
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Metric("نوع شبکه", network.label)
+                    Metric("وضعیت اینترنت", if (network.validated) "تأییدشده" else "نامشخص")
+                    Metric("مصرف شبکه", if (network.metered) "حساب‌شده" else "نامحدود")
+                }
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text("نمای کلی عملکرد", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            QuickMetric("دانلود", "—", "Mbps", Icons.Rounded.Download, Modifier.weight(1f))
+            QuickMetric("آپلود", "—", "Mbps", Icons.Rounded.Upload, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            QuickMetric("تأخیر", "—", "ms", Icons.Rounded.NetworkPing, Modifier.weight(1f))
+            QuickMetric("نوسان", "—", "ms", Icons.Rounded.Waves, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(22.dp))
+        Surface(color = Color(0xFF112B3A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Insights, null, tint = Cyan, modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("تحلیل هوشمند شبکه", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text("برای تحلیل دقیق، یک تست سرعت اجرا کنید.", color = Muted, fontSize = 11.sp)
+                }
+                Icon(Icons.Rounded.ArrowForward, null, tint = Cyan)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("داده‌های زنده دستگاه • نسخه توسعه", color = Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
+    }
+}
+
+@Composable
+private fun Metric(label: String, value: String) {
+    Column {
+        Text(label, color = Muted, fontSize = 10.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(value, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun QuickMetric(title: String, value: String, unit: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier) {
+    Surface(modifier, color = Panel, shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.padding(15.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = Cyan, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(7.dp))
+                Text(title, color = Muted, fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(value, color = TextPrimary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(5.dp))
+                Text(unit, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceholderScreen(title: String, description: String) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(52.dp))
+        Spacer(Modifier.height(18.dp))
+        Text(title, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text(description, color = Muted, fontSize = 13.sp)
+    }
+}
