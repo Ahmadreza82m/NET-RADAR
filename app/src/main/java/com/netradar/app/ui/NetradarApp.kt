@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.rememberScrollState
@@ -83,6 +84,8 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
     LaunchedEffect(Unit) {
         try {
             latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             latestLoadError = e.message ?: "خواندن آخرین نتیجه ناموفق بود."
         } finally {
