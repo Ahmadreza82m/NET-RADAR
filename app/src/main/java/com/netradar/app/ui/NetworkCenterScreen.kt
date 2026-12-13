@@ -66,6 +66,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     var checkedAt by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var outageFeed by remember { mutableStateOf<OutageFeedState?>(null) }
+    var networkAlertFeed by remember { mutableStateOf<NetworkAlertFeedState?>(null) }
     var loadingOutages by remember { mutableStateOf(false) }
 
     fun loadEvents() {
@@ -84,7 +85,9 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     LaunchedEffect(Unit) {
         loadEvents()
         loadingOutages = true
-        outageFeed = IodaOutageRepository().fetchRecent(7)
+        val ioda = IodaOutageRepository()
+        outageFeed = ioda.fetchRecent(7)
+        networkAlertFeed = ioda.fetchNetworkAlerts(7)
         loadingOutages = false
     }
 
@@ -176,7 +179,9 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             TextButton(onClick = {
                 scope.launch {
                     loadingOutages = true
-                    outageFeed = IodaOutageRepository().fetchRecent(7)
+                    val ioda = IodaOutageRepository()
+                    outageFeed = ioda.fetchRecent(7)
+                    networkAlertFeed = ioda.fetchNetworkAlerts(7)
                     loadingOutages = false
                 }
             }, enabled = !loadingOutages) {
@@ -203,6 +208,29 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
+        Text("هشدار شبکه‌های اپراتوری (ASN)", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text("مقایسه سیگنال‌های شبکه با خط مبنای IODA", color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.height(8.dp))
+        when (val feed = networkAlertFeed) {
+            null -> Text("در حال دریافت هشدارهای شبکه…", color = Muted, fontSize = 10.sp)
+            is NetworkAlertFeedState.Failed -> Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Text("وضعیت شبکه‌های اپراتوری نامشخص است", color = Warning, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(feed.message, color = Muted, fontSize = 9.sp)
+                }
+            }
+            is NetworkAlertFeedState.Loaded -> {
+                val significant = feed.alerts.filter { it.level != "normal" }.take(12)
+                if (significant.isEmpty()) {
+                    Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text("در خروجی فعلی IODA هشدار غیرعادی برای ASNهای مرتبط با ایران ثبت نشده است. نبود هشدار به‌تنهایی سلامت همه اپراتورها را ثابت نمی‌کند.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp, modifier = Modifier.padding(12.dp))
+                    }
+                } else {
+                    significant.forEach { NetworkAlertCard(it) }
+                }
+            }
+        }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("رخدادهای ثبت‌شده", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
@@ -212,6 +240,50 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             Text("هنوز رخداد تغییری ثبت نشده است.", color = Muted, fontSize = 11.sp)
         } else {
             events.forEach { EventCard(it) }
+        }
+    }
+}
+
+@Composable
+private fun NetworkAlertCard(alert: PublicNetworkAlert) {
+    val color = when (alert.level) {
+        "critical" -> Danger
+        "warning" -> Warning
+        "normal" -> Good
+        else -> Muted
+    }
+    val levelLabel = when (alert.level) {
+        "critical" -> "بحرانی"
+        "warning" -> "هشدار"
+        "normal" -> "عادی"
+        else -> "نامشخص"
+    }
+    val sourceLabel = when (alert.source.lowercase()) {
+        "bgp" -> "مسیرهای BGP"
+        "ping-slash24" -> "پایش دسترسی"
+        "merit-nt" -> "تلسکوپ شبکه"
+        else -> alert.source
+    }
+    val drop = if (alert.baselineValue > 0.0 && alert.currentValue < alert.baselineValue) {
+        ((alert.baselineValue - alert.currentValue) / alert.baselineValue * 100).toInt()
+    } else null
+    Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+        Column(Modifier.padding(13.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(alert.organization, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("AS${alert.asn} • $sourceLabel", color = Muted, fontSize = 9.sp)
+                }
+                Surface(color = color.copy(alpha = 0.14f), shape = RoundedCornerShape(30.dp)) {
+                    Text(levelLabel, color = color, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("مقدار فعلی: ${alert.currentValue.toInt()}", color = Muted, fontSize = 9.sp)
+                Text("خط مبنا: ${alert.baselineValue.toInt()}", color = Muted, fontSize = 9.sp)
+                Text(drop?.let { "افت $it٪" } ?: "افت نامشخص", color = if (drop != null && drop >= 20) Warning else Muted, fontSize = 9.sp)
+            }
         }
     }
 }
