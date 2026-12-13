@@ -101,8 +101,15 @@ internal class Uploader(
             }
             updateProgress(ws)
         }
-        if (!finished.get() && totalBytesSent >= maxUploadBytes) {
-            ws.close(1000, "NETRADAR upload data limit reached")
+        if (!finished.get()) {
+            val reason = if (totalBytesSent >= maxUploadBytes) {
+                "NETRADAR upload data limit reached"
+            } else {
+                "NETRADAR upload measurement window completed"
+            }
+            // Closing the socket is required to receive onClosing and finish the
+            // transfer. Without this, a normal 10-second run waits for the outer timeout.
+            ws.close(1000, reason)
         }
     }
 
