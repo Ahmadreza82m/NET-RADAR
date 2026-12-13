@@ -9,7 +9,8 @@ data class SpeedTestResult(
     val downloadLatencyMs: Double = pingMs,
     val uploadLatencyMs: Double = pingMs,
     val serverLocation: String = "M-Lab",
-    val serverHost: String = ""
+    val serverHost: String = "",
+    val uploadMetricSource: String = "server"
 ) {
     val downloadBufferbloatMs: Double get() = if (pingMs <= 0.0 || downloadLatencyMs <= 0.0) 0.0 else (downloadLatencyMs - pingMs).coerceAtLeast(0.0)
     val uploadBufferbloatMs: Double get() = if (pingMs <= 0.0 || uploadLatencyMs <= 0.0) 0.0 else (uploadLatencyMs - pingMs).coerceAtLeast(0.0)
