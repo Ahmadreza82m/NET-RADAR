@@ -27,6 +27,7 @@ class NetworkMonitor(context: Context) : AutoCloseable {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(ConnectivityManager::class.java)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateLock = Any()
     private var previous = readSnapshot()
     private val _state = MutableStateFlow(previous)
     val state = _state.asStateFlow()
@@ -34,7 +35,11 @@ class NetworkMonitor(context: Context) : AutoCloseable {
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = refresh()
         override fun onLost(network: Network) = refresh()
-        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = refresh()
+
+        override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+            // Ignore late capability callbacks from a network that is no longer active.
+            if (manager.activeNetwork == network) refresh(caps)
+        }
     }
 
     init {
@@ -46,37 +51,43 @@ class NetworkMonitor(context: Context) : AutoCloseable {
         ioScope.cancel()
     }
 
-    private fun refresh() {
-        val current = readSnapshot()
-        val old = previous
-        previous = current
-        _state.value = current
-        val event = when {
-            !old.connected && current.connected -> NetworkEventType.CONNECTED
-            old.connected && !current.connected -> NetworkEventType.DISCONNECTED
-            !old.validated && current.validated -> NetworkEventType.INTERNET_RESTORED
-            old.validated && !current.validated -> NetworkEventType.INTERNET_LOST
-            old.kind != current.kind -> NetworkEventType.NETWORK_CHANGED
-            else -> null
+    private fun refresh(activeCapabilities: NetworkCapabilities? = null) {
+        val (current, event) = synchronized(stateLock) {
+            val snapshot = readSnapshot(activeCapabilities)
+            val old = previous
+            previous = snapshot
+            _state.value = snapshot
+            val detected = when {
+                !old.connected && snapshot.connected -> NetworkEventType.CONNECTED
+                old.connected && !snapshot.connected -> NetworkEventType.DISCONNECTED
+                !old.validated && snapshot.validated -> NetworkEventType.INTERNET_RESTORED
+                old.validated && !snapshot.validated -> NetworkEventType.INTERNET_LOST
+                old.kind != snapshot.kind -> NetworkEventType.NETWORK_CHANGED
+                else -> null
+            }
+            snapshot to detected
         }
+
         if (event != null) {
             val detail = when (event) {
                 NetworkEventType.CONNECTED -> "اتصال شبکه برقرار شد."
                 NetworkEventType.DISCONNECTED -> "اتصال شبکه قطع شد."
                 NetworkEventType.INTERNET_RESTORED -> "دسترسی اینترنت دوباره تأیید شد."
                 NetworkEventType.INTERNET_LOST -> "اینترنت روی شبکه فعال تأیید نمی‌شود."
-                NetworkEventType.NETWORK_CHANGED -> "نوع اتصال از ${old.label} به ${current.label} تغییر کرد."
+                NetworkEventType.NETWORK_CHANGED -> "نوع اتصال از وضعیت قبلی به ${current.label} تغییر کرد."
                 NetworkEventType.QUALITY_DEGRADED -> "کیفیت پاسخ‌گویی مقصدهای آزمایشی افت کرده است."
                 NetworkEventType.QUALITY_RECOVERED -> "کیفیت پاسخ‌گویی مقصدهای آزمایشی بهبود یافته است."
             }
-            ioScope.launch { runCatching { NetworkEventStore(appContext).use { it.record(event, current, detail) } } }
+            ioScope.launch {
+                runCatching { NetworkEventStore(appContext).use { it.record(event, current, detail) } }
+            }
         }
     }
 
     @Suppress("DEPRECATION")
-    private fun readSnapshot(): NetworkSnapshot {
+    private fun readSnapshot(capabilitiesOverride: NetworkCapabilities? = null): NetworkSnapshot {
         val network = manager.activeNetwork ?: return NetworkSnapshot()
-        val caps = manager.getNetworkCapabilities(network) ?: return NetworkSnapshot()
+        val caps = capabilitiesOverride ?: manager.getNetworkCapabilities(network) ?: return NetworkSnapshot()
         val connected = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
         val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         val kind = when {
