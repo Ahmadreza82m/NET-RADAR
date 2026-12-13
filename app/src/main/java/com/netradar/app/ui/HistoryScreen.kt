@@ -129,6 +129,8 @@ private fun HistoryCard(item: SpeedTestResult) {
                 HistoryValue("افزایش دانلود", if (item.pingMs > 0.0) item.downloadBufferbloatMs else -1.0, "ms")
                 HistoryValue("افزایش آپلود", if (item.pingMs > 0.0) item.uploadBufferbloatMs else -1.0, "ms")
             }
+            Spacer(Modifier.height(8.dp))
+            HistoryValue("بازارسال TCP", item.tcpRetransmissionPct, "%")
         }
     }
 }
