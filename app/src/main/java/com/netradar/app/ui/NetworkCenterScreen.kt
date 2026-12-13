@@ -8,6 +8,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.netradar.app.NetworkMonitoringService
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +37,29 @@ import java.util.Locale
 fun NetworkCenterScreen(network: NetworkSnapshot) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val monitorPrefs = remember { context.getSharedPreferences(NetworkMonitoringService.PREFS, 0) }
+    var monitorEnabled by remember { mutableStateOf(monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)) }
+    var monitorMessage by remember { mutableStateOf<String?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            ContextCompat.startForegroundService(context, Intent(context, NetworkMonitoringService::class.java))
+            monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, true).apply()
+            monitorEnabled = true
+            monitorMessage = null
+        } else {
+            monitorMessage = "برای فعال‌سازی پایش پس‌زمینه، اجازه اعلان لازم است."
+        }
+    }
+    val activateMonitor: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            ContextCompat.startForegroundService(context, Intent(context, NetworkMonitoringService::class.java))
+            monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, true).apply()
+            monitorEnabled = true
+            monitorMessage = null
+        }
+    }
     var probes by remember { mutableStateOf<List<ProbeResult>>(emptyList()) }
     var events by remember { mutableStateOf<List<NetworkEvent>>(emptyList()) }
     var checking by remember { mutableStateOf(false) }
@@ -39,6 +70,16 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
 
     fun loadEvents() {
         scope.launch { events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } } }
+    }
+    LaunchedEffect(Unit) {
+        if (monitorEnabled) {
+            val permissionOk = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (permissionOk) ContextCompat.startForegroundService(context, Intent(context, NetworkMonitoringService::class.java))
+            else {
+                monitorEnabled = false
+                monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, false).apply()
+            }
+        }
     }
     LaunchedEffect(Unit) {
         loadEvents()
@@ -92,6 +133,34 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 }
             }
         }
+        Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color(0xFF173344), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(42.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(23.dp))
+                    }
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("پایش زنده در پس‌زمینه", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (monitorEnabled) "ثبت رخدادها با اعلان دائمی فعال است" else "برای ثبت قطعی‌ها هنگام خروج از اپ فعالش کن", color = Muted, fontSize = 9.sp)
+                    if (monitorMessage != null) Text(monitorMessage!!, color = Warning, fontSize = 9.sp)
+                }
+                Switch(
+                    checked = monitorEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled) activateMonitor()
+                        else {
+                            context.stopService(Intent(context, NetworkMonitoringService::class.java))
+                            monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, false).apply()
+                            monitorEnabled = false
+                            monitorMessage = null
+                        }
+                    }
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
         if (probes.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             Text("نتیجه مقصدها", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
