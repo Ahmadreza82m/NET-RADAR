@@ -61,7 +61,7 @@ object MlabNdt7Engine {
 
             override fun onMeasurementUploadProgress(measurement: Measurement) {
                 recordRtt(measurement, uploadRtt)
-                if (measurement.origin.equals("server", ignoreCase = true)) uploadServerMeasurement.set(measurement)
+                if (measurement.origin?.equals("server", ignoreCase = true) == true) uploadServerMeasurement.set(measurement)
             }
 
             override fun onFinished(clientResponse: ClientResponse?, error: Throwable?, testType: NDTTest.TestType) {
