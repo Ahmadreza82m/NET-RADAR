@@ -17,8 +17,8 @@ data class SpeedTestResult(
     val downloadVariationPct: Double = -1.0,
     val uploadVariationPct: Double = -1.0
 ) {
-    val downloadBufferbloatMs: Double get() = if (pingMs <= 0.0 || downloadLatencyMs <= 0.0) -1.0 else (downloadLatencyMs - pingMs).coerceAtLeast(0.0)
-    val uploadBufferbloatMs: Double get() = if (pingMs <= 0.0 || uploadLatencyMs <= 0.0) -1.0 else (uploadLatencyMs - pingMs).coerceAtLeast(0.0)
+    val downloadBufferbloatMs: Double get() = if (!pingMs.isFinite() || !downloadLatencyMs.isFinite() || pingMs <= 0.0 || downloadLatencyMs <= 0.0) -1.0 else (downloadLatencyMs - pingMs).coerceAtLeast(0.0)
+    val uploadBufferbloatMs: Double get() = if (!pingMs.isFinite() || !uploadLatencyMs.isFinite() || pingMs <= 0.0 || uploadLatencyMs <= 0.0) -1.0 else (uploadLatencyMs - pingMs).coerceAtLeast(0.0)
 }
 
 enum class SpeedDirection { DOWNLOAD, UPLOAD }
