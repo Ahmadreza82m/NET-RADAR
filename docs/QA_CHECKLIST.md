@@ -7,6 +7,7 @@ This checklist is the acceptance plan for the first installable release. Items a
 - [ ] Network quality classifier: healthy, slow, failed, even-sized and empty sample sets.
 - [ ] Speed result calculations: loaded latency and bufferbloat deltas.
 - [ ] Database migration from every supported schema version.
+- [ ] Android instrumentation smoke tests: dashboard, speed-test and history navigation.
 - [ ] History retention limits.
 
 ## Device and UI
