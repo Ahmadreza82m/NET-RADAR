@@ -84,7 +84,7 @@ class IodaOutageRepository(
                     val item = data.optJSONObject(i) ?: continue
                     val entity = item.optJSONObject("entity")
                     val codeValue = entity?.optString("code").orEmpty().ifBlank { item.optString("entityCode") }
-                    val name = entity?.optString("name").orEmpty().ifBlank { "AS$codeValue" }
+                    val name = entity?.optString("name").orEmpty().ifBlank { if (codeValue.isBlank()) "شبکه نامشخص" else "AS$codeValue" }
                     val type = entity?.optString("type").orEmpty().ifBlank { item.optString("entityType", "asn") }
                     if (!type.equals("asn", true)) continue
                     add(PublicNetworkAlert(
