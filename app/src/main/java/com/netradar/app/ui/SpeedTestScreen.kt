@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.PI
 import kotlin.math.cos
@@ -28,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netradar.app.data.MlabNdt7Engine
 import com.netradar.app.data.SpeedTestResult
+import com.netradar.app.data.SpeedTestProgress
+import com.netradar.app.data.SpeedDirection
 import com.netradar.app.data.SpeedTestHistoryStore
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
@@ -51,15 +54,19 @@ fun SpeedTestScreen() {
 
     var error by remember { mutableStateOf<String?>(null) }
     var testJob by remember { mutableStateOf<Job?>(null) }
+    var liveSamples by remember { mutableStateOf<List<SpeedTestProgress>>(emptyList()) }
     var showPrivacyConsent by remember { mutableStateOf(false) }
     var hasMlabConsent by remember { mutableStateOf(context.getSharedPreferences("netradar_privacy", 0).getBoolean("mlab_ndt7_consent", false)) }
 
     val runTest: () -> Unit = {
         if (!running) {
-            running = true; error = null; result = null
+            running = true; error = null; result = null; liveSamples = emptyList()
             testJob = scope.launch {
                 try {
-                    val completed = MlabNdt7Engine.run { stage = it }
+                    val completed = MlabNdt7Engine.run(
+                        onStage = { stage = it },
+                        onProgress = { sample -> liveSamples = (liveSamples + sample).takeLast(120) }
+                    )
                     withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
                     result = completed
                     stage = "اندازه‌گیری کامل شد"
@@ -135,6 +142,8 @@ fun SpeedTestScreen() {
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
+        SpeedLiveChart(liveSamples, running)
         Spacer(Modifier.height(12.dp))
         Text("سرور اندازه‌گیری: ${result?.serverLocation ?: "—"}${result?.serverHost?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""}", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth())
         if (result?.uploadMetricSource == "client-estimate") {
@@ -216,6 +225,74 @@ fun SpeedTestScreen() {
                 TextButton(onClick = { showPrivacyConsent = false }) { Text("انصراف", color = Muted) }
             }
         )
+    }
+}
+
+@Composable
+private fun SpeedLiveChart(samples: List<SpeedTestProgress>, running: Boolean) {
+    val downloadColor = Cyan
+    val uploadColor = Blue
+    Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(15.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("LIVE THROUGHPUT", color = Cyan, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                    Text("نمودار زنده سرعت", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Text("${samples.size} نمونه", color = Muted, fontSize = 9.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).background(downloadColor, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(5.dp))
+                    Text("دانلود", color = Muted, fontSize = 9.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).background(uploadColor, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(5.dp))
+                    Text("آپلود", color = Muted, fontSize = 9.sp)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (samples.isEmpty()) {
+                Box(Modifier.fillMaxWidth().height(104.dp), contentAlignment = Alignment.Center) {
+                    Text(if (running) "در انتظار نمونه‌های اندازه‌گیری…" else "پس از اجرای تست، نمودار اینجا نمایش داده می‌شود.", color = Muted, fontSize = 10.sp)
+                }
+            } else {
+                Canvas(Modifier.fillMaxWidth().height(120.dp)) {
+                    val left = 5.dp.toPx()
+                    val right = size.width - 5.dp.toPx()
+                    val top = 7.dp.toPx()
+                    val bottom = size.height - 7.dp.toPx()
+                    val maxTime = (samples.maxOfOrNull { it.elapsedMillis } ?: 1L).coerceAtLeast(1L).toFloat()
+                    val maxSpeed = (samples.maxOfOrNull { it.speedMbps } ?: 1.0).coerceAtLeast(1.0)
+                    for (line in 0..3) {
+                        val y = top + (bottom - top) * line / 3f
+                        drawLine(Color(0xFF29394E), Offset(left, y), Offset(right, y), strokeWidth = 1.dp.toPx())
+                    }
+                    fun pathFor(direction: SpeedDirection): Pair<Path, List<Offset>> {
+                        val series = samples.filter { it.direction == direction }
+                        val points = series.map { sample ->
+                            val x = left + (right - left) * (sample.elapsedMillis / maxTime)
+                            val y = bottom - (bottom - top) * (sample.speedMbps / maxSpeed).toFloat().coerceIn(0f, 1f)
+                            Offset(x, y)
+                        }
+                        val path = Path()
+                        points.forEachIndexed { index, point ->
+                            if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+                        }
+                        return path to points
+                    }
+                    val (downloadPath, downloadPoints) = pathFor(SpeedDirection.DOWNLOAD)
+                    val (uploadPath, uploadPoints) = pathFor(SpeedDirection.UPLOAD)
+                    if (downloadPoints.size >= 2) drawPath(downloadPath, color = downloadColor, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
+                    if (uploadPoints.size >= 2) drawPath(uploadPath, color = uploadColor, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round))
+                    downloadPoints.forEach { drawCircle(downloadColor, radius = 2.5.dp.toPx(), center = it) }
+                    uploadPoints.forEach { drawCircle(uploadColor, radius = 2.5.dp.toPx(), center = it) }
+                }
+            }
+        }
     }
 }
 
