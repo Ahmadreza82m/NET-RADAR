@@ -33,11 +33,18 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     var checking by remember { mutableStateOf(false) }
     var checkedAt by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var outageFeed by remember { mutableStateOf<OutageFeedState?>(null) }
+    var loadingOutages by remember { mutableStateOf(false) }
 
     fun loadEvents() {
         scope.launch { events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } } }
     }
-    LaunchedEffect(Unit) { loadEvents() }
+    LaunchedEffect(Unit) {
+        loadEvents()
+        loadingOutages = true
+        outageFeed = IodaOutageRepository().fetchRecent(7)
+        loadingOutages = false
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 20.dp)) {
         Text("NETWORK OPERATIONS", color = Cyan, fontSize = 10.sp, letterSpacing = 2.sp)
@@ -92,6 +99,42 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("گزارش اختلالات عمومی • ایران", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("منبع مستقل: IODA / Georgia Tech", color = Muted, fontSize = 9.sp)
+            }
+            TextButton(onClick = {
+                scope.launch {
+                    loadingOutages = true
+                    outageFeed = IodaOutageRepository().fetchRecent(7)
+                    loadingOutages = false
+                }
+            }, enabled = !loadingOutages) {
+                Icon(Icons.Rounded.Refresh, null, tint = Cyan)
+                Text("بروزرسانی", color = Cyan, fontSize = 10.sp)
+            }
+        }
+        when (val feed = outageFeed) {
+            null -> Text(if (loadingOutages) "در حال دریافت داده‌های عمومی…" else "اطلاعات هنوز دریافت نشده است.", color = Muted, fontSize = 11.sp)
+            is OutageFeedState.Failed -> Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(13.dp)) {
+                    Text("وضعیت منبع نامشخص است", color = Warning, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    Text(feed.message, color = Muted, fontSize = 10.sp)
+                }
+            }
+            is OutageFeedState.Loaded -> {
+                if (feed.events.isEmpty()) {
+                    Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text("در بازه ۷ روز اخیر رویدادی در خروجی این منبع برای ایران ثبت نشده است. نبود رویداد به معنی تضمین سلامت اینترنت نیست.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp, modifier = Modifier.padding(13.dp))
+                    }
+                } else {
+                    feed.events.take(12).forEach { PublicOutageCard(it) }
+                    Text("دریافت: " + SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(feed.fetchedAt)), color = Muted, fontSize = 9.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("رخدادهای ثبت‌شده", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = { loadEvents() }) { Icon(Icons.Rounded.Refresh, null, tint = Cyan); Text("بروزرسانی", color = Cyan, fontSize = 10.sp) }
         }
@@ -101,6 +144,30 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(events, key = { it.id }) { EventCard(it) }
             }
+        }
+    }
+}
+
+@Composable
+private fun PublicOutageCard(event: PublicOutageEvent) {
+    val sourceName = when (event.source.lowercase()) {
+        "bgp" -> "مسیرهای BGP"
+        "ping-slash24" -> "پایش فعال شبکه"
+        "merit-nt" -> "تلسکوپ شبکه"
+        else -> event.source
+    }
+    val startText = remember(event.startedAt) {
+        if (event.startedAt > 0L) SimpleDateFormat("MM/dd  HH:mm", Locale.getDefault()).format(Date(event.startedAt * 1000L)) else "زمان نامشخص"
+    }
+    Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
+        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Public, null, tint = Warning, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(sourceName, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("رویداد ثبت‌شده در داده‌های کشوری • $startText", color = Muted, fontSize = 9.sp)
+            }
+            Text(if (event.isOngoing) "بدون پایان ثبت‌شده" else "ثبت‌شده", color = Warning, fontSize = 9.sp)
         }
     }
 }
