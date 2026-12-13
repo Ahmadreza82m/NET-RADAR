@@ -185,7 +185,7 @@ object MlabNdt7Engine {
     }
 
     private fun variationPct(samples: List<Double>): Double {
-        val valid = samples.filter { it.isFinite() && it > 0.0 }
+        val valid = samples.drop(1).filter { it.isFinite() && it > 0.0 }
         if (valid.size < 3) return -1.0
         val mean = valid.average()
         if (mean <= 0.0) return -1.0
