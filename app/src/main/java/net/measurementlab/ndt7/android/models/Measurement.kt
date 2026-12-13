@@ -17,6 +17,8 @@ data class AppInfo(
 
 data class TcpInfo(
     @SerializedName("BytesReceived") val bytesReceived: Long?,
+    @SerializedName("BytesSent") val bytesSent: Long?,
+    @SerializedName("BytesRetrans") val bytesRetrans: Long?,
     @SerializedName("ElapsedTime") val elapsedTime: Long?,
     @SerializedName("RTT") val rtt: Long?,
     @SerializedName("MinRTT") val minRtt: Long?
