@@ -53,7 +53,7 @@ fun SettingsScreen() {
         }
 
         Spacer(Modifier.height(14.dp))
-        SettingsSection(title = "حریم خصوصی", subtitle = "کنترل داده‌هایی که برای سرویس‌های بیرونی ارسال می‌شوند.") {
+        SettingsSection(title = "حریم خصوصی", subtitle = "تست M-Lab داده‌های فنی را عمومی می‌کند؛ درخواست‌های IODA و پایش پس‌زمینه نیز IP عمومی را برای سرویس مقصد قابل مشاهده می‌کنند.") {
             SettingsAction(
                 Icons.Rounded.Public,
                 "رضایت داده‌های M-Lab",
