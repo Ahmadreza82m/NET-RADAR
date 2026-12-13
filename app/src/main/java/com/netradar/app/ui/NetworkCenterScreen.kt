@@ -216,6 +216,15 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                     Text(diagnosisText, color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
                     Spacer(Modifier.height(8.dp))
                     Text("$reachable مقصد از ${probes.size} مقصد پاسخ داده‌اند • $failed ناموفق${if (slow) " • پاسخ کند مشاهده شد" else ""}", color = TextPrimary, fontSize = 9.sp)
+                    Spacer(Modifier.height(6.dp))
+                    val publicEvidence = when {
+                        operatorAlertCount > 0 && publicEventCount > 0 -> "سیگنال عمومی IODA: $publicEventCount رخداد کشوری و $operatorAlertCount هشدار ASN در بازه اخیر."
+                        operatorAlertCount > 0 -> "سیگنال عمومی IODA: $operatorAlertCount هشدار شبکه‌ای در سطح ASN."
+                        publicEventCount > 0 -> "سیگنال عمومی IODA: $publicEventCount رخداد اختلال کشوری در بازه اخیر."
+                        publicDataComplete -> "در داده‌های IODA رویداد یا هشدار ثبت نشده؛ نبود گزارش، سلامت قطعی شبکه را ثابت نمی‌کند."
+                        else -> "داده عمومی IODA کامل دریافت نشده و در این تحلیل لحاظ نشده است."
+                    }
+                    Text(publicEvidence, color = if (totalPublicSignals > 0) Warning else Muted, fontSize = 9.sp, lineHeight = 14.sp)
                 }
             }
         }
