@@ -155,6 +155,11 @@ private fun HistoryCard(item: SpeedTestResult) {
                 HistoryValue("افزایش آپلود", if (item.pingMs > 0.0) item.uploadBufferbloatMs else -1.0, "ms", Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth()) {
+                HistoryValue("نوسان دانلود", item.downloadVariationPct, "%", Modifier.weight(1f))
+                HistoryValue("نوسان آپلود", item.uploadVariationPct, "%", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
             HistoryValue("بازارسال TCP", item.tcpRetransmissionPct, "%", Modifier.fillMaxWidth())
         }
     }
