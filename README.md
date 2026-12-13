@@ -13,7 +13,7 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 - Native M-Lab NDT7 download/upload testing, nearest-server discovery, server-side upload measurement, TCP RTT samples and local result history.
 - Per-direction transfer cap of 250 MB to reduce unexpected mobile-data usage.
 - Local SQLite history, transfer-volume accounting and a custom performance trend chart.
-- Real-time download/upload throughput chart during NDT7 runs.
+- Real-time download/upload throughput chart during NDT7 runs, with within-test speed-variation estimates.
 - Settings for clearing local records and revoking M-Lab measurement consent.
 - Dark navy/cyan visual system and custom speedometer.
 
