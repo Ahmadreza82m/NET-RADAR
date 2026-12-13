@@ -154,13 +154,15 @@ class IodaOutageRepository(
                     val start = item.optLong("from", item.optLong("start", 0L))
                     if (start <= 0L) continue
                     val untilTime = item.optLong("until", 0L).takeIf { it > 0L } ?: 0L
-                    val nowSeconds = System.currentTimeMillis() / 1000L
-                    val isOngoing = if (untilTime > 0L) untilTime > nowSeconds else null
-                    val effectiveEnd = if (isOngoing == true) nowSeconds else untilTime
+                    // IODA may clip an event's end to the requested window's upper bound.
+                    // A clipped end is not evidence that the outage has recovered.
+                    val endIsClipped = untilTime >= until
+                    val isOngoing = if (untilTime > 0L && !endIsClipped) false else null
                     val sourceDuration = item.optLong("duration", 0L)
                     val duration = when {
                         sourceDuration > 0L -> sourceDuration.coerceAtMost(31L * 86_400L)
-                        start > 0L && untilTime > 0L -> (effectiveEnd - start).coerceIn(0L, 31L * 86_400L)
+                        start > 0L && untilTime > 0L && !endIsClipped ->
+                            (untilTime - start).coerceIn(0L, 31L * 86_400L)
                         else -> 0L
                     }
                     add(PublicOutageEvent(
