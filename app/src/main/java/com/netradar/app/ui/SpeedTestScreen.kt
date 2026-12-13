@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,6 +39,10 @@ import kotlinx.coroutines.launch
 fun SpeedTestScreen() {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val gaugeProgress by animateFloatAsState(
+        targetValue = ((result?.downloadMbps ?: 0.0) / 500.0).toFloat().coerceIn(0f, 1f),
+        animationSpec = tween(850), label = "speedGauge"
+    )
     var running by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
@@ -77,7 +83,7 @@ fun SpeedTestScreen() {
                         val stroke = 13.dp.toPx()
                         val radius = size.minDimension / 2f - stroke
                         drawArc(color = Color(0xFF26384F), startAngle = 135f, sweepAngle = 270f, useCenter = false, style = Stroke(stroke, cap = StrokeCap.Round))
-                        drawArc(brush = Brush.sweepGradient(listOf(Cyan, Blue, Good, Cyan), center = center), startAngle = 135f, sweepAngle = 270f, useCenter = false, style = Stroke(stroke * 0.72f, cap = StrokeCap.Round))
+                        drawArc(brush = Brush.sweepGradient(listOf(Cyan, Blue, Good, Cyan), center = center), startAngle = 135f, sweepAngle = 270f * gaugeProgress, useCenter = false, style = Stroke(stroke * 0.9f, cap = StrokeCap.Round))
                         for (i in 0..36) {
                             val angle = (135.0 + i * 7.5) * PI / 180.0
                             val inner = radius - if (i % 3 == 0) 9.dp.toPx() else 4.dp.toPx()
@@ -85,12 +91,23 @@ fun SpeedTestScreen() {
                             val color = if (i % 3 == 0) Color(0xFF718BA7) else Color(0xFF344A63)
                             drawLine(color, Offset(center.x + cos(angle).toFloat() * inner, center.y + sin(angle).toFloat() * inner), Offset(center.x + cos(angle).toFloat() * outer, center.y + sin(angle).toFloat() * outer), strokeWidth = if (i % 3 == 0) 1.6.dp.toPx() else 1.dp.toPx())
                         }
+                        val needleAngle = (135.0 + 270.0 * gaugeProgress) * PI / 180.0
+                        val needleEnd = Offset(
+                            center.x + cos(needleAngle).toFloat() * radius * 0.72f,
+                            center.y + sin(needleAngle).toFloat() * radius * 0.72f
+                        )
+                        drawLine(Cyan.copy(alpha = 0.18f), center, needleEnd, strokeWidth = 9.dp.toPx(), cap = StrokeCap.Round)
+                        drawLine(Color(0xFFEAF3FF), center, needleEnd, strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                        drawCircle(Cyan.copy(alpha = 0.18f), radius = 11.dp.toPx(), center = center)
+                        drawCircle(Cyan, radius = 5.dp.toPx(), center = center)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.NetworkCheck, null, tint = Cyan, modifier = Modifier.size(27.dp))
                         Spacer(Modifier.height(8.dp))
                         Text(result?.downloadMbps?.let { "%.1f".format(it) } ?: "—", color = TextPrimary, fontSize = 39.sp, fontWeight = FontWeight.Bold)
                         Text("Mbps دانلود", color = Muted, fontSize = 12.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Text("۰                                      ۵۰۰+", color = Color(0xFF647A95), fontSize = 9.sp)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
