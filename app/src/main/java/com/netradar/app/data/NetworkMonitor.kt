@@ -66,6 +66,8 @@ class NetworkMonitor(context: Context) : AutoCloseable {
                 NetworkEventType.INTERNET_RESTORED -> "دسترسی اینترنت دوباره تأیید شد."
                 NetworkEventType.INTERNET_LOST -> "اینترنت روی شبکه فعال تأیید نمی‌شود."
                 NetworkEventType.NETWORK_CHANGED -> "نوع اتصال از ${old.label} به ${current.label} تغییر کرد."
+                NetworkEventType.QUALITY_DEGRADED -> "کیفیت پاسخ‌گویی مقصدهای آزمایشی افت کرده است."
+                NetworkEventType.QUALITY_RECOVERED -> "کیفیت پاسخ‌گویی مقصدهای آزمایشی بهبود یافته است."
             }
             ioScope.launch { runCatching { NetworkEventStore(appContext).use { it.record(event, current, detail) } } }
         }
