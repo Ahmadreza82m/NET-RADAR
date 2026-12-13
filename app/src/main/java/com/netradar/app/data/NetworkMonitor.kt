@@ -18,7 +18,7 @@ data class NetworkSnapshot(
     val label: String = "بدون اتصال"
 )
 
-class NetworkMonitor(context: Context) {
+class NetworkMonitor(context: Context) : AutoCloseable {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
     private val _state = MutableStateFlow(readSnapshot())
     val state = _state.asStateFlow()
@@ -34,6 +34,8 @@ class NetworkMonitor(context: Context) {
             manager.registerNetworkCallback(NetworkRequest.Builder().build(), callback)
         }
     }
+
+    override fun close() { runCatching { manager.unregisterNetworkCallback(callback) } }
 
     private fun refresh() { _state.value = readSnapshot() }
 
