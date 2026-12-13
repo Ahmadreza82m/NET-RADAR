@@ -10,17 +10,26 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import com.netradar.app.data.NetworkDiagnostics
+import com.netradar.app.data.NetworkEventStore
+import com.netradar.app.data.NetworkEventType
 import com.netradar.app.data.NetworkSnapshot
+import com.netradar.app.data.ProbeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class NetworkMonitoringService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitorJob: kotlinx.coroutines.Job? = null
+    private var qualityJob: kotlinx.coroutines.Job? = null
+    @Volatile private var qualityWarning = false
     private val channelId = "netradar_live_monitor"
     private val notificationId = 4107
 
@@ -34,22 +43,61 @@ class NetworkMonitoringService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val initial = buildNotification("پایش اتصال در حال فعال‌سازی…")
+        val initial = buildNotification("پایش اتصال و کیفیت شبکه در حال فعال‌سازی…")
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(notificationId, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(notificationId, initial)
         }
-        monitorJob?.cancel()
         val monitor = (application as NetradarApplication).networkMonitor
+        monitorJob?.cancel()
         monitorJob = serviceScope.launch {
             monitor.state.collect { updateNotification(it) }
+        }
+        qualityJob?.cancel()
+        qualityJob = serviceScope.launch {
+            var previousDegraded: Boolean? = null
+            while (isActive) {
+                val snapshot = monitor.state.value
+                if (snapshot.validated) {
+                    val results = runCatching { NetworkDiagnostics().run() }.getOrNull()
+                    if (!results.isNullOrEmpty()) {
+                        val reachable = results.count { it.state != ProbeState.UNREACHABLE }
+                        val slow = results.count { it.state == ProbeState.SLOW }
+                        val latencies = results.mapNotNull { it.latencyMs }.sorted()
+                        val medianLatency = if (latencies.isEmpty()) 0L else latencies[latencies.size / 2]
+                        val degraded = reachable == 0 || slow >= 2 || medianLatency >= 1_800L
+                        if (previousDegraded == null || previousDegraded != degraded) {
+                            if (previousDegraded != null || degraded) {
+                                val type = if (degraded) NetworkEventType.QUALITY_DEGRADED else NetworkEventType.QUALITY_RECOVERED
+                                val detail = if (degraded) {
+                                    "پایش دوره‌ای افت کیفیت را تشخیص داد: $reachable از ${results.size} مقصد پاسخ دادند؛ میانه زمان پاسخ ${medianLatency}ms."
+                                } else {
+                                    "کیفیت پاسخ‌گویی مقصدهای آزمایشی به محدوده عادی برگشت."
+                                }
+                                withContext(Dispatchers.IO) {
+                                    NetworkEventStore(this@NetworkMonitoringService).use { it.record(type, snapshot, detail) }
+                                }
+                            }
+                            previousDegraded = degraded
+                        }
+                        qualityWarning = degraded
+                        updateNotification(snapshot)
+                    }
+                } else {
+                    previousDegraded = null
+                    qualityWarning = false
+                    updateNotification(snapshot)
+                }
+                delay(120_000L)
+            }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
         monitorJob?.cancel()
+        qualityJob?.cancel()
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply()
         serviceScope.cancel()
         super.onDestroy()
@@ -59,9 +107,10 @@ class NetworkMonitoringService : Service() {
 
     private fun updateNotification(snapshot: NetworkSnapshot) {
         val message = when {
-            snapshot.validated -> "اینترنت فعال است • ${snapshot.label}"
-            snapshot.connected -> "شبکه متصل است؛ اینترنت تأیید نشده"
-            else -> "اتصال شبکه قطع شده است"
+            !snapshot.connected -> "اتصال شبکه قطع شده است"
+            !snapshot.validated -> "شبکه متصل است؛ اینترنت تأیید نشده"
+            qualityWarning -> "اینترنت متصل است؛ کیفیت پاسخ‌گویی پایین است"
+            else -> "اینترنت فعال است • ${snapshot.label}"
         }
         val manager = getSystemService(NotificationManager::class.java)
         runCatching { manager.notify(notificationId, buildNotification(message)) }
@@ -93,7 +142,7 @@ class NetworkMonitoringService : Service() {
             val channel = NotificationChannel(
                 channelId, "پایش زنده شبکه", NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "اعلان وضعیت اتصال و ثبت رخدادهای شبکه"
+                description = "اعلان وضعیت اتصال و بررسی دوره‌ای کیفیت شبکه"
                 setShowBadge(false)
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
