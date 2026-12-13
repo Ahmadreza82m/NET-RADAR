@@ -14,7 +14,7 @@ import com.netradar.app.data.NetworkDiagnostics
 import com.netradar.app.data.NetworkEventStore
 import com.netradar.app.data.NetworkEventType
 import com.netradar.app.data.NetworkSnapshot
-import com.netradar.app.data.ProbeState
+import com.netradar.app.data.NetworkQualityAnalyzer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,18 +61,14 @@ class NetworkMonitoringService : Service() {
                 val snapshot = monitor.state.value
                 if (snapshot.validated) {
                     val results = try { NetworkDiagnostics().run() } catch (_: Exception) { null }
-                    if (!results.isNullOrEmpty()) {
-                        val reachable = results.count { it.state != ProbeState.UNREACHABLE }
-                        val failed = results.size - reachable
-                        val slow = results.count { it.state == ProbeState.SLOW }
-                        val latencies = results.mapNotNull { it.latencyMs }.sorted()
-                        val medianLatency = if (latencies.isEmpty()) 0L else latencies[latencies.size / 2]
-                        val degraded = failed >= 2 || slow >= 2 || medianLatency >= 1_800L
+                    val assessment = results?.let { NetworkQualityAnalyzer.assess(it) }
+                    if (assessment != null) {
+                        val degraded = assessment.degraded
                         if (previousDegraded == null || previousDegraded != degraded) {
                             if (previousDegraded != null || degraded) {
                                 val type = if (degraded) NetworkEventType.QUALITY_DEGRADED else NetworkEventType.QUALITY_RECOVERED
                                 val detail = if (degraded) {
-                                    "پایش دوره‌ای افت کیفیت را تشخیص داد: $reachable از ${results.size} مقصد پاسخ دادند؛ میانه زمان پاسخ ${medianLatency}ms."
+                                    "پایش دوره‌ای افت کیفیت را تشخیص داد: ${assessment.reachableCount} از ${results.size} مقصد پاسخ دادند؛ میانه زمان پاسخ ${assessment.medianLatencyMs}ms."
                                 } else {
                                     "کیفیت پاسخ‌گویی مقصدهای آزمایشی به محدوده عادی برگشت."
                                 }
