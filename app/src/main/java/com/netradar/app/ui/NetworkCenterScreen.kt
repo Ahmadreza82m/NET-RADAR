@@ -68,6 +68,9 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     var outageFeed by remember { mutableStateOf<OutageFeedState?>(null) }
     var networkAlertFeed by remember { mutableStateOf<NetworkAlertFeedState?>(null) }
     var loadingOutages by remember { mutableStateOf(false) }
+    val publicEventCount = (outageFeed as? OutageFeedState.Loaded)?.events?.size ?: 0
+    val operatorAlertCount = (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.alerts?.count { it.level != "normal" } ?: 0
+    val totalPublicSignals = publicEventCount + operatorAlertCount
 
     fun loadEvents() {
         scope.launch { events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } } }
@@ -208,6 +211,8 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
+        RegionalOutageMap(showSignal = totalPublicSignals > 0, eventCount = totalPublicSignals)
         Spacer(Modifier.height(14.dp))
         Text("هشدار شبکه‌های اپراتوری (ASN)", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text("مقایسه سیگنال‌های شبکه با خط مبنای IODA", color = Muted, fontSize = 9.sp)
