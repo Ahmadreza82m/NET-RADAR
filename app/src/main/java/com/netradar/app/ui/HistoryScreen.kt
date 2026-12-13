@@ -105,6 +105,11 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
     }
 }
 
+private fun formatHistoryBytes(bytes: Long): String {
+    val mb = bytes / 1_000_000.0
+    return if (mb >= 1.0) "%.1f MB".format(mb) else "%.0f KB".format(bytes / 1_000.0)
+}
+
 @Composable
 private fun HistoryCard(item: SpeedTestResult) {
     val date = remember(item.testedAt) { SimpleDateFormat("yyyy/MM/dd  HH:mm", Locale.getDefault()).format(Date(item.testedAt)) }
@@ -112,6 +117,7 @@ private fun HistoryCard(item: SpeedTestResult) {
         Column(Modifier.padding(15.dp)) {
             Text(date, color = Muted, fontSize = 10.sp)
             Text("سرور: ${item.serverLocation}${item.serverHost.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""}", color = Muted, fontSize = 9.sp)
+            Text("حجم تست: ${formatHistoryBytes(item.downloadBytes + item.uploadBytes)}", color = Muted, fontSize = 9.sp)
             if (item.uploadMetricSource == "client-estimate") Text("آپلود: تخمین سمت دستگاه", color = Warning, fontSize = 9.sp)
             Spacer(Modifier.height(11.dp))
             Row(Modifier.fillMaxWidth()) {
