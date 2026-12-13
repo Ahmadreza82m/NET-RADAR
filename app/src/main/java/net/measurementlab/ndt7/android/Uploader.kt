@@ -18,8 +18,10 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import java.lang.Error
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
 
 internal class Uploader(
     private val callbacks: CallbackRegistry,
@@ -31,6 +33,13 @@ internal class Uploader(
     private var totalBytesSent = 0.0
     private val gson = Gson()
     @Volatile private var socket: WebSocket? = null
+    private val opened = CountDownLatch(1)
+
+    override fun onOpen(webSocket: WebSocket, response: Response) {
+        startTime = currentTimeInMicroseconds()
+        previous = startTime
+        opened.countDown()
+    }
 
     override fun onMessage(webSocket: WebSocket, text: String) {
         runCatching { gson.fromJson(text, Measurement::class.java) }
@@ -45,6 +54,7 @@ internal class Uploader(
     }
 
     override fun onFailure(webSocket: WebSocket, error: Throwable, response: Response?) {
+        opened.countDown()
         callbacks.onFinishedCbk(generateResponse(startTime, totalBytesSent - webSocket.queueSize(), NDTTest.TestType.UPLOAD), error, NDTTest.TestType.UPLOAD)
         releaseResources()
     }
@@ -52,8 +62,10 @@ internal class Uploader(
     fun beginUpload(url: String, client: OkHttpClient?) {
         val ws = SocketFactory.establishSocketConnection(url, client, this)
         socket = ws
-        startTime = currentTimeInMicroseconds()
-        previous = startTime
+        if (!opened.await(12, TimeUnit.SECONDS) || startTime == 0L) {
+            ws.cancel()
+            return
+        }
         createPayloads(ws)
     }
 
