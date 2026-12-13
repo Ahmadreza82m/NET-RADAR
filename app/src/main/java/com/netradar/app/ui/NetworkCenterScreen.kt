@@ -53,14 +53,12 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     var alertsEnabled by remember { mutableStateOf(monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ALERTS_ENABLED, true)) }
     var monitorMessage by remember { mutableStateOf<String?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) {
-            ContextCompat.startForegroundService(context, Intent(context, NetworkMonitoringService::class.java))
-            monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, true).apply()
-            monitorEnabled = true
-            monitorMessage = null
-        } else {
-            monitorMessage = "برای فعال‌سازی پایش پس‌زمینه، اجازه اعلان لازم است."
-        }
+        // Android allows foreground monitoring without POST_NOTIFICATIONS; only
+        // drawer visibility of notifications is affected by the permission.
+        ContextCompat.startForegroundService(context, Intent(context, NetworkMonitoringService::class.java))
+        monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, true).apply()
+        monitorEnabled = true
+        monitorMessage = if (granted) null else "پایش فعال است؛ چون اجازه اعلان داده نشد، هشدارها ممکن است در نوار اعلان نمایش داده نشوند."
     }
     val activateMonitor: () -> Unit = {
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -135,12 +133,8 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     }
     LaunchedEffect(Unit) {
         if (monitorEnabled) {
-            val permissionOk = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            if (permissionOk) ContextCompat.startForegroundService(context, Intent(context, NetworkMonitoringService::class.java))
-            else {
-                monitorEnabled = false
-                monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, false).apply()
-            }
+            // POST_NOTIFICATIONS is not a prerequisite for starting a foreground service.
+            ContextCompat.startForegroundService(context, Intent(context, NetworkMonitoringService::class.java))
         }
     }
     LaunchedEffect(Unit) {
