@@ -69,7 +69,7 @@ class NetworkMonitoringService : Service() {
                             if (previousDegraded != null || degraded) {
                                 val type = if (degraded) NetworkEventType.QUALITY_DEGRADED else NetworkEventType.QUALITY_RECOVERED
                                 val detail = if (degraded) {
-                                    "پایش دوره‌ای افت کیفیت را تشخیص داد: ${assessment.reachableCount} از ${results.size} مقصد پاسخ دادند؛ میانه زمان پاسخ ${assessment.medianLatencyMs}ms."
+                                    "پایش دوره‌ای افت کیفیت را تشخیص داد: ${assessment.reachableCount} از ${assessment.reachableCount + assessment.failedCount} مقصد پاسخ دادند؛ میانه زمان پاسخ ${assessment.medianLatencyMs}ms."
                                 } else {
                                     "کیفیت پاسخ‌گویی مقصدهای آزمایشی به محدوده عادی برگشت."
                                 }
