@@ -60,22 +60,36 @@ fun HistoryScreen() {
 
 @Composable
 private fun HistoryTrendCard(data: List<SpeedTestResult>) {
-    val average = data.map { it.downloadMbps }.average().takeIf { it.isFinite() } ?: 0.0
-    val maximum = (data.maxOfOrNull { it.downloadMbps } ?: 0.0).coerceAtLeast(1.0)
+    val averageDownload = data.map { it.downloadMbps }.average().takeIf { it.isFinite() } ?: 0.0
+    val averageUpload = data.map { it.uploadMbps }.average().takeIf { it.isFinite() } ?: 0.0
+    val maximum = (data.maxOfOrNull { maxOf(it.downloadMbps, it.uploadMbps) } ?: 0.0).coerceAtLeast(1.0)
     Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("روند سرعت دانلود", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("روند عملکرد اینترنت", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("آخرین ${data.size} تست ثبت‌شده", color = Muted, fontSize = 9.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("%.1f".format(average), color = Cyan, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("میانگین Mbps", color = Muted, fontSize = 9.sp)
+                    Text("↓ %.1f".format(averageDownload), color = Cyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("↑ %.1f Mbps".format(averageUpload), color = Blue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Canvas(Modifier.fillMaxWidth().height(104.dp)) {
+            Spacer(Modifier.height(9.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).background(Cyan, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(5.dp))
+                    Text("دانلود", color = Muted, fontSize = 9.sp)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).background(Blue, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(5.dp))
+                    Text("آپلود", color = Muted, fontSize = 9.sp)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Canvas(Modifier.fillMaxWidth().height(112.dp)) {
                 val left = 5.dp.toPx()
                 val right = size.width - 5.dp.toPx()
                 val top = 7.dp.toPx()
@@ -84,22 +98,24 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
                     val y = top + (bottom - top) * line / 3f
                     drawLine(Color(0xFF29394E), Offset(left, y), Offset(right, y), strokeWidth = 1.dp.toPx())
                 }
-                if (data.isNotEmpty()) {
-                    val path = Path()
+                fun makePath(selector: (SpeedTestResult) -> Double): Pair<Path, List<Offset>> {
                     val points = data.mapIndexed { index, item ->
                         val x = if (data.size == 1) (left + right) / 2f else left + (right - left) * index / (data.size - 1).toFloat()
-                        val y = bottom - (bottom - top) * (item.downloadMbps / maximum).toFloat().coerceIn(0f, 1f)
+                        val y = bottom - (bottom - top) * (selector(item) / maximum).toFloat().coerceIn(0f, 1f)
                         Offset(x, y)
                     }
+                    val path = Path()
                     points.forEachIndexed { index, point ->
                         if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
                     }
-                    drawPath(path, color = Cyan, style = Stroke(width = 2.5.dp.toPx()))
-                    points.forEach { point ->
-                        drawCircle(Color(0xFF0D1A2C), radius = 5.dp.toPx(), center = point)
-                        drawCircle(Cyan, radius = 3.dp.toPx(), center = point)
-                    }
+                    return path to points
                 }
+                val (downloadPath, downloadPoints) = makePath { it.downloadMbps }
+                val (uploadPath, uploadPoints) = makePath { it.uploadMbps }
+                if (downloadPoints.size >= 2) drawPath(downloadPath, color = Cyan, style = Stroke(width = 2.4.dp.toPx()))
+                if (uploadPoints.size >= 2) drawPath(uploadPath, color = Blue, style = Stroke(width = 2.2.dp.toPx()))
+                downloadPoints.forEach { drawCircle(Cyan, radius = 2.8.dp.toPx(), center = it) }
+                uploadPoints.forEach { drawCircle(Blue, radius = 2.8.dp.toPx(), center = it) }
             }
         }
     }
