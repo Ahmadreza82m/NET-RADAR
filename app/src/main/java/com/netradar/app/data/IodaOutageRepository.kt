@@ -73,10 +73,12 @@ internal fun parseIodaOutageEvent(
     val start = item.optLong("from", item.optLong("start", 0L))
     if (start <= 0L) return null
     val untilTime = item.optLong("until", 0L).takeIf { it > 0L } ?: 0L
+    // Reject impossible chronology instead of presenting a malformed event as recovered.
+    if (untilTime > 0L && untilTime <= start) return null
     // IODA may clip an event's end to the requested window's upper bound.
     // Neither the clipped end nor a supplied duration proves the outage has recovered.
     val endIsClipped = untilTime >= requestedUntil
-    val isOngoing = if (untilTime > 0L && !endIsClipped) false else null
+    val isOngoing = if (untilTime > start && !endIsClipped) false else null
     val duration = if (endIsClipped || untilTime <= 0L) {
         0L
     } else {
