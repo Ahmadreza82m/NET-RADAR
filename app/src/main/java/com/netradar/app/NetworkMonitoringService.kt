@@ -133,7 +133,8 @@ class NetworkMonitoringService : Service() {
     override fun onDestroy() {
         monitorJob?.cancel()
         qualityJob?.cancel()
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply()
+        // Preserve the user opt-in when Android recreates or kills the service.
+        // Explicit stop paths persist KEY_ENABLED=false before onDestroy is reached.
         serviceScope.cancel()
         super.onDestroy()
     }
