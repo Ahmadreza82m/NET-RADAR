@@ -6,13 +6,14 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 
 - Device connectivity state using Android's validated-network capabilities.
 - Persistent local event log for network changes and internet loss/restoration.
-- Optional foreground monitoring service with a persistent notification.
+- Optional foreground monitoring service with a persistent notification and two-minute multi-destination quality checks; only state transitions are saved to the local event log.
 - Multi-destination HTTPS reachability diagnostics.
 - Country-level public outage events and ASN-level operator-network alerts from IODA (Iran is the initial region).
 - Offline regional outage map built from simplified Natural Earth country boundaries.
 - Native M-Lab NDT7 download/upload testing, nearest-server discovery, server-side upload measurement, TCP RTT samples and local result history.
 - Per-direction transfer cap of 250 MB to reduce unexpected mobile-data usage.
 - Local SQLite history and a custom performance trend chart.
+- Settings for clearing local records and revoking M-Lab measurement consent.
 - Dark navy/cyan visual system and custom speedometer.
 
 ## Privacy notes
