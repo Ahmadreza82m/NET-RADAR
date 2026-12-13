@@ -38,6 +38,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] Connectivity changes: Wi-Fi, mobile data, airplane mode and offline.
 - [ ] Three-destination diagnostics with reachable, slow and unreachable outcomes.
 - [ ] IODA country event and ASN alert success, empty and failure states.
+- [ ] IODA data refreshes without overlapping requests and displays partial source failures honestly.
 - [ ] Regional map remains available offline and labels incomplete public data honestly.
 - [ ] Local diagnosis does not claim a nationwide outage from one device's probes.
 - [ ] Event timeline records transitions and respects the retention limit.
@@ -47,6 +48,8 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] Notification permission granted and denied.
 - [ ] Start/stop monitoring from the app and notification action.
 - [ ] Foreground notification remains accurate through network changes.
+- [ ] Separate event-alert switch enables and disables disconnect, reconnect, degradation and recovery notifications.
+- [ ] Notification channels behave correctly when Android notification permission is revoked or disabled.
 - [ ] Two-minute quality checks record only state transitions.
 - [ ] Monitoring stops cleanly and does not restart after explicit stop.
 - [ ] M-Lab consent can be revoked.
