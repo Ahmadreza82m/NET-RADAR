@@ -39,7 +39,7 @@ sealed class OutageFeedState {
     data class Failed(val message: String) : OutageFeedState()
 }
 
-private fun extractIodaRows(body: String, collectionKeys: List<String>): JSONArray {
+internal fun extractIodaRows(body: String, collectionKeys: List<String>): JSONArray {
     val trimmed = body.trim()
     if (trimmed.isEmpty()) throw IllegalStateException("پاسخ خالی از منبع IODA دریافت شد.")
     if (trimmed.startsWith("[")) return JSONArray(trimmed)
