@@ -27,8 +27,9 @@ class NetworkDiagnostics {
 
     private fun check(name: String, endpoint: String): ProbeResult {
         val start = System.nanoTime()
+        var connection: HttpURLConnection? = null
         return try {
-            val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 5_000
                 readTimeout = 5_000
@@ -39,17 +40,18 @@ class NetworkDiagnostics {
             }
             val code = connection.responseCode
             val stream = if (code in 200..399) connection.inputStream else connection.errorStream
-            stream?.use { input -> val buffer = ByteArray(256); input.read(buffer) }
-            connection.disconnect()
+            stream?.use { input -> input.readNBytes(256) }
             val latency = (System.nanoTime() - start) / 1_000_000
             when {
-                code in 200..399 && latency < 1_500 -> ProbeResult(name, endpoint, ProbeState.REACHABLE, latency, "پاسخ HTTP $code")
-                code in 200..399 -> ProbeResult(name, endpoint, ProbeState.SLOW, latency, "پاسخ کند؛ HTTP $code")
-                else -> ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, "پاسخ HTTP $code")
+                code in 200..499 && latency < 1_500 -> ProbeResult(name, endpoint, ProbeState.REACHABLE, latency, "پاسخ HTTP $code")
+                code in 200..499 -> ProbeResult(name, endpoint, ProbeState.SLOW, latency, "پاسخ کند؛ HTTP $code")
+                else -> ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, "خطای سرور HTTP $code")
             }
         } catch (e: Exception) {
             val latency = (System.nanoTime() - start) / 1_000_000
             ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, e.message ?: "عدم دسترسی")
+        } finally {
+            connection?.disconnect()
         }
     }
 
