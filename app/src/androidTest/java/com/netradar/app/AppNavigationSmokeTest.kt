@@ -22,6 +22,12 @@ class AppNavigationSmokeTest {
     }
 
     @Test
+    fun networkCenterScreenIsReachable() {
+        composeRule.onNodeWithText("اختلالات").performClick()
+        composeRule.onNodeWithText("مرکز وضعیت شبکه").assertIsDisplayed()
+    }
+
+    @Test
     fun historyScreenIsReachable() {
         composeRule.onNodeWithText("عملکرد").performClick()
         composeRule.onNodeWithText("تاریخچه عملکرد").assertIsDisplayed()
