@@ -7,6 +7,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.netradar.app.data.SpeedTestHistoryStore
+import com.netradar.app.data.SpeedTestResult
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -63,7 +70,10 @@ fun NetradarApp(network: NetworkSnapshot) {
 
 @Composable
 private fun Dashboard(network: NetworkSnapshot) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp)) {
+    val context = LocalContext.current
+    var latest by remember { mutableStateOf<SpeedTestResult?>(null) }
+    LaunchedEffect(Unit) { latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } } }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Column {
                 Text("NETRADAR", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
@@ -109,13 +119,13 @@ private fun Dashboard(network: NetworkSnapshot) {
         Text("نمای کلی عملکرد", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickMetric("دانلود", "—", "Mbps", Icons.Rounded.Download, Modifier.weight(1f))
-            QuickMetric("آپلود", "—", "Mbps", Icons.Rounded.Upload, Modifier.weight(1f))
+            QuickMetric("دانلود", latest?.downloadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Icons.Rounded.Download, Modifier.weight(1f))
+            QuickMetric("آپلود", latest?.uploadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Icons.Rounded.Upload, Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickMetric("تأخیر", "—", "ms", Icons.Rounded.NetworkPing, Modifier.weight(1f))
-            QuickMetric("نوسان", "—", "ms", Icons.Rounded.Waves, Modifier.weight(1f))
+            QuickMetric("تأخیر", latest?.pingMs?.let { "%.0f".format(it) } ?: "—", "ms", Icons.Rounded.NetworkPing, Modifier.weight(1f))
+            QuickMetric("نوسان", latest?.jitterMs?.let { "%.1f".format(it) } ?: "—", "ms", Icons.Rounded.Waves, Modifier.weight(1f))
         }
         Spacer(Modifier.height(22.dp))
         Surface(color = Color(0xFF112B3A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
@@ -130,7 +140,7 @@ private fun Dashboard(network: NetworkSnapshot) {
             }
         }
         Spacer(Modifier.weight(1f))
-        Text("داده‌های زنده دستگاه • نسخه توسعه", color = Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
+        Text(if (latest == null) "هنوز تستی ثبت نشده است" else "آخرین نتیجه ذخیره‌شده نمایش داده می‌شود", color = Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
     }
 }
 
