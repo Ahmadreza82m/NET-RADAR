@@ -44,6 +44,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] Queued network transitions are flushed to local storage when the monitor shuts down.
 - [ ] Three-destination diagnostics with reachable, slow and unreachable outcomes.
 - [ ] IODA country event and ASN alert success, empty and failure states.
+- [ ] ASN alert drop percentages handle invalid, negative and extreme numeric values without overflow.
 - [ ] IODA rejects unknown response envelopes instead of misreporting them as empty feeds.
 - [ ] IODA filters incomplete records with missing entity codes or invalid event timestamps, and discards events whose end is not after their start.
 - [ ] IODA event parser tests cover clipped ends (including supplied duration), confirmed ends, missing end times, missing/wrong entities and the 31-day duration cap.
