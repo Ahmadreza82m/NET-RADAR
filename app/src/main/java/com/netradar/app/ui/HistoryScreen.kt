@@ -112,6 +112,7 @@ private fun HistoryCard(item: SpeedTestResult) {
         Column(Modifier.padding(15.dp)) {
             Text(date, color = Muted, fontSize = 10.sp)
             Text("سرور: ${item.serverLocation}", color = Muted, fontSize = 9.sp)
+            if (item.uploadMetricSource == "client-estimate") Text("آپلود: تخمین سمت دستگاه", color = Warning, fontSize = 9.sp)
             Spacer(Modifier.height(11.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 HistoryValue("دانلود", item.downloadMbps, "Mbps")
