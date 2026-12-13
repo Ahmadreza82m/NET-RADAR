@@ -6,7 +6,7 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 
 - Device connectivity state using Android's validated-network capabilities.
 - Persistent local event log for network changes and internet loss/restoration.
-- Optional foreground monitoring service with a persistent notification and two-minute multi-destination quality checks; only state transitions are saved to the local event log.
+- Optional foreground monitoring service with a persistent notification, two-minute multi-destination quality checks and a separate switch for event alerts (disconnect, reconnect, quality degradation and recovery); only state transitions are saved to the local event log.
 - Multi-destination HTTPS reachability diagnostics.
 - Country-level public outage events and ASN-level operator-network alerts from IODA (Iran is the initial region).
 - Offline regional outage map built from simplified Natural Earth country boundaries.
