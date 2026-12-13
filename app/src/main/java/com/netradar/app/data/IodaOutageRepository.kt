@@ -60,9 +60,16 @@ internal fun extractIodaRows(body: String, collectionKeys: List<String>): JSONAr
 }
 
 class IodaOutageRepository(
-    private val countryCode: String = "IR",
+    countryCode: String = "IR",
     private val baseUrl: String = "https://api.ioda.inetintel.cc.gatech.edu/v2"
 ) {
+    private val countryCode = countryCode.trim().uppercase()
+
+    init {
+        require(this.countryCode.matches(Regex("[A-Z]{2}"))) {
+            "کد کشور باید یک کد دوحرفی معتبر باشد."
+        }
+    }
     suspend fun fetchNetworkAlerts(days: Int = 7): NetworkAlertFeedState = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
