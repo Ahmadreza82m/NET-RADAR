@@ -42,7 +42,8 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] Connectivity changes: Wi-Fi, mobile data, airplane mode and offline.
 - [ ] Connectivity and internet-validation transitions are persisted once in the local event timeline.
 - [ ] Queued network transitions are flushed to local storage when the monitor shuts down.
-- [ ] Three-destination diagnostics with reachable, slow and unreachable outcomes.
+- [ ] Three-destination diagnostics with reachable, slow, unreachable and server-error outcomes.
+- [ ] HTTP probe classification: 2xx–4xx means endpoint reachable, 5xx means server error, and non-final/invalid status codes are not treated as success.
 - [ ] IODA country event and ASN alert success, empty and failure states.
 - [ ] ASN alert drop percentages handle invalid, negative and extreme numeric values without overflow.
 - [ ] IODA rejects unknown response envelopes instead of misreporting them as empty feeds.
