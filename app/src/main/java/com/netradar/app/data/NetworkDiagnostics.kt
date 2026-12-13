@@ -19,6 +19,34 @@ data class ProbeResult(
     val detail: String
 )
 
+
+internal fun classifyHttpProbe(
+    name: String,
+    endpoint: String,
+    statusCode: Int,
+    latencyMs: Long
+): ProbeResult {
+    val safeLatency = latencyMs.coerceAtLeast(0L)
+    return when {
+        statusCode !in 200..499 -> ProbeResult(
+            name, endpoint, ProbeState.UNREACHABLE, safeLatency,
+            "پاسخ HTTP معتبر برای دسترسی دریافت نشد؛ HTTP $statusCode"
+        )
+        statusCode in 500..599 -> ProbeResult(
+            name, endpoint, ProbeState.SERVICE_ERROR, safeLatency,
+            "سرور پاسخ خطا داد؛ HTTP $statusCode"
+        )
+        safeLatency >= 1_500L -> ProbeResult(
+            name, endpoint, ProbeState.SLOW, safeLatency,
+            "پاسخ کند؛ HTTP $statusCode"
+        )
+        else -> ProbeResult(
+            name, endpoint, ProbeState.REACHABLE, safeLatency,
+            "پاسخ HTTP $statusCode"
+        )
+    }
+}
+
 class NetworkDiagnostics {
     suspend fun run(): List<ProbeResult> = withContext(Dispatchers.IO) {
         coroutineScope {
@@ -43,12 +71,7 @@ class NetworkDiagnostics {
             val stream = if (code in 200..399) connection.inputStream else connection.errorStream
             stream?.use { input -> input.read(ByteArray(256)) }
             val latency = (System.nanoTime() - start) / 1_000_000
-            when {
-                code !in 100..599 -> ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, "پاسخ HTTP معتبر دریافت نشد")
-                code in 500..599 -> ProbeResult(name, endpoint, ProbeState.SERVICE_ERROR, latency, "سرور پاسخ خطا داد؛ HTTP $code")
-                latency >= 1_500 -> ProbeResult(name, endpoint, ProbeState.SLOW, latency, "پاسخ کند؛ HTTP $code")
-                else -> ProbeResult(name, endpoint, ProbeState.REACHABLE, latency, "پاسخ HTTP $code")
-            }
+            classifyHttpProbe(name, endpoint, code, latency)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
