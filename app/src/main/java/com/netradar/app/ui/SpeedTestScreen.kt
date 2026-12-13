@@ -54,8 +54,9 @@ fun SpeedTestScreen() {
     var saveWarning by remember { mutableStateOf<String?>(null) }
     var testJob by remember { mutableStateOf<Job?>(null) }
     var liveSamples by remember { mutableStateOf<List<SpeedTestProgress>>(emptyList()) }
-    val currentSample = liveSamples.lastOrNull()
-    val displaySpeed = if (running) currentSample?.speedMbps else result?.downloadMbps
+    val currentSample = liveSamples.lastOrNull()?.takeIf { it.speedMbps.isFinite() && it.speedMbps >= 0.0 }
+    val displaySpeed = (if (running) currentSample?.speedMbps else result?.downloadMbps)
+        ?.takeIf { it.isFinite() && it >= 0.0 }
     val gaugeLabel = if (running && currentSample != null) {
         if (currentSample.direction == SpeedDirection.DOWNLOAD) "Mbps دانلود" else "Mbps آپلود"
     } else "Mbps دانلود"
@@ -194,9 +195,9 @@ fun SpeedTestScreen() {
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ResultTile("آپلود", result?.uploadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Modifier.weight(1f))
-            ResultTile("RTT پایه", result?.pingMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
-            ResultTile("جیتر", result?.jitterMs?.takeIf { it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("آپلود", result?.uploadMbps?.takeIf { it.isFinite() && it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "Mbps", Modifier.weight(1f))
+            ResultTile("RTT پایه", result?.pingMs?.takeIf { it.isFinite() && it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("جیتر", result?.jitterMs?.takeIf { it.isFinite() && it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Modifier.weight(1f))
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -217,18 +218,18 @@ fun SpeedTestScreen() {
         }
         Spacer(Modifier.height(9.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ResultTile("تأخیر دانلود", result?.downloadLatencyMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
-            ResultTile("تأخیر آپلود", result?.uploadLatencyMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("تأخیر دانلود", result?.downloadLatencyMs?.takeIf { it.isFinite() && it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("تأخیر آپلود", result?.uploadLatencyMs?.takeIf { it.isFinite() && it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
         Text("افزایش تأخیر نسبت به RTT پایه: دانلود +${result?.takeIf { it.pingMs > 0.0 }?.downloadBufferbloatMs?.takeIf { it >= 0.0 }?.let { "%.0f".format(it) } ?: "—"} ms  •  آپلود +${result?.takeIf { it.pingMs > 0.0 }?.uploadBufferbloatMs?.takeIf { it >= 0.0 }?.let { "%.0f".format(it) } ?: "—"} ms", color = Muted, fontSize = 10.sp)
         Spacer(Modifier.height(10.dp))
-        ResultTile("بازارسال TCP دانلود", result?.tcpRetransmissionPct?.takeIf { it >= 0.0 }?.let { "%.2f".format(it) } ?: "—", "%", Modifier.fillMaxWidth())
+        ResultTile("بازارسال TCP دانلود", result?.tcpRetransmissionPct?.takeIf { it.isFinite() && it >= 0.0 }?.let { "%.2f".format(it) } ?: "—", "%", Modifier.fillMaxWidth())
         Text("این نسبت از آمار TCP سرور محاسبه می‌شود و معادل اندازه‌گیری مستقیم Packet Loss نیست.", color = Muted, fontSize = 9.sp)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ResultTile("نوسان دانلود", result?.downloadVariationPct?.takeIf { it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "%", Modifier.weight(1f))
-            ResultTile("نوسان آپلود", result?.uploadVariationPct?.takeIf { it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "%", Modifier.weight(1f))
+            ResultTile("نوسان دانلود", result?.downloadVariationPct?.takeIf { it.isFinite() && it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "%", Modifier.weight(1f))
+            ResultTile("نوسان آپلود", result?.uploadVariationPct?.takeIf { it.isFinite() && it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "%", Modifier.weight(1f))
         }
         Text("درصد کمتر یعنی سرعت در طول همان تست یکنواخت‌تر بوده است؛ این شاخص تخمینی است.", color = Muted, fontSize = 9.sp)
         Spacer(Modifier.height(16.dp))
@@ -282,14 +283,15 @@ fun SpeedTestScreen() {
 }
 
 private fun formatDataVolume(bytes: Long): String {
-    val megabytes = bytes / 1_000_000.0
-    return if (megabytes >= 1.0) "%.1f MB".format(megabytes) else "%.0f KB".format(bytes / 1_000.0)
+    val megabytes = bytes.coerceAtLeast(0L) / 1_000_000.0
+    return if (megabytes >= 1.0) "%.1f MB".format(megabytes) else "%.0f KB".format(bytes.coerceAtLeast(0L) / 1_000.0)
 }
 
 @Composable
 private fun SpeedLiveChart(samples: List<SpeedTestProgress>, running: Boolean) {
     val downloadColor = Cyan
     val uploadColor = Blue
+    val chartSamples = samples.filter { it.speedMbps.isFinite() && it.speedMbps >= 0.0 && it.elapsedMillis >= 0L }
     Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -297,7 +299,7 @@ private fun SpeedLiveChart(samples: List<SpeedTestProgress>, running: Boolean) {
                     Text("LIVE THROUGHPUT", color = Cyan, fontSize = 9.sp, letterSpacing = 1.5.sp)
                     Text("نمودار زنده سرعت", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Text("${samples.size} نمونه", color = Muted, fontSize = 9.sp)
+                Text("${chartSamples.size} نمونه", color = Muted, fontSize = 9.sp)
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -313,7 +315,7 @@ private fun SpeedLiveChart(samples: List<SpeedTestProgress>, running: Boolean) {
                 }
             }
             Spacer(Modifier.height(8.dp))
-            if (samples.isEmpty()) {
+            if (chartSamples.isEmpty()) {
                 Box(Modifier.fillMaxWidth().height(104.dp), contentAlignment = Alignment.Center) {
                     Text(if (running) "در انتظار نمونه‌های اندازه‌گیری…" else "پس از اجرای تست، نمودار اینجا نمایش داده می‌شود.", color = Muted, fontSize = 10.sp)
                 }
@@ -323,14 +325,14 @@ private fun SpeedLiveChart(samples: List<SpeedTestProgress>, running: Boolean) {
                     val right = size.width - 5.dp.toPx()
                     val top = 7.dp.toPx()
                     val bottom = size.height - 7.dp.toPx()
-                    val maxTime = (samples.maxOfOrNull { it.elapsedMillis } ?: 1L).coerceAtLeast(1L).toFloat()
-                    val maxSpeed = (samples.maxOfOrNull { it.speedMbps } ?: 1.0).coerceAtLeast(1.0)
+                    val maxTime = (chartSamples.maxOfOrNull { it.elapsedMillis } ?: 1L).coerceAtLeast(1L).toFloat()
+                    val maxSpeed = (chartSamples.maxOfOrNull { it.speedMbps } ?: 1.0).coerceAtLeast(1.0)
                     for (line in 0..3) {
                         val y = top + (bottom - top) * line / 3f
                         drawLine(Color(0xFF29394E), Offset(left, y), Offset(right, y), strokeWidth = 1.dp.toPx())
                     }
                     fun pathFor(direction: SpeedDirection): Pair<Path, List<Offset>> {
-                        val series = samples.filter { it.direction == direction }
+                        val series = chartSamples.filter { it.direction == direction }
                         val points = series.map { sample ->
                             val x = left + (right - left) * (sample.elapsedMillis / maxTime)
                             val y = bottom - (bottom - top) * (sample.speedMbps / maxSpeed).toFloat().coerceIn(0f, 1f)
