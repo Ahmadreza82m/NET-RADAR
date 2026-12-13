@@ -175,17 +175,19 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
             }
         }
         runExecutor.shutdown()
-        try {
-            val completed = runExecutor.awaitTermination(45, TimeUnit.SECONDS)
-            if (!completed) {
-                downloader?.cancel()
-                uploader?.cancel()
-                runExecutor.shutdownNow()
+        val completed = runExecutor.awaitTermination(45, TimeUnit.SECONDS)
+        if (!completed) {
+            downloader?.cancel()
+            uploader?.cancel()
+            runExecutor.shutdownNow()
+            try {
                 onFinished(
                     null,
                     TimeoutException("NDT7 transfer did not finish within 45 seconds."),
                     if (testType == TestType.DOWNLOAD_AND_UPLOAD) TestType.DOWNLOAD_AND_UPLOAD else testType
                 )
+            } finally {
+                releaseRunLock(released)
             }
         }
     }
