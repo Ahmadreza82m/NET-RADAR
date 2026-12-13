@@ -39,7 +39,7 @@ class NetworkEventStore(context: Context) : SQLiteOpenHelper(context, "netradar_
             put("occurred_at", System.currentTimeMillis())
         }
         writableDatabase.insert("network_events", null, values)
-        writableDatabase.execSQL("DELETE FROM network_events WHERE id NOT IN (SELECT id FROM network_events ORDER BY occurred_at DESC LIMIT 2000)")
+        writableDatabase.execSQL("DELETE FROM network_events WHERE id NOT IN (SELECT id FROM network_events ORDER BY occurred_at DESC, id DESC LIMIT 2000)")
     }
 
     fun recent(limit: Int = 100): List<NetworkEvent> {
@@ -47,7 +47,7 @@ class NetworkEventStore(context: Context) : SQLiteOpenHelper(context, "netradar_
         readableDatabase.query(
             "network_events",
             arrayOf("id", "type", "network_label", "detail", "occurred_at"),
-            null, null, null, null, "occurred_at DESC", limit.toString()
+            null, null, null, null, "occurred_at DESC, id DESC", limit.toString()
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val type = runCatching { NetworkEventType.valueOf(cursor.getString(1)) }.getOrDefault(NetworkEventType.NETWORK_CHANGED)
