@@ -148,8 +148,10 @@ class IodaOutageRepository(
             val events = buildList {
                 for (i in 0 until data.length()) {
                     val item = data.optJSONObject(i) ?: continue
-                    val entityType = item.optString("entityType", "country")
-                    val entityCode = item.optString("entityCode", countryCode)
+                    val locationPath = item.optString("location").split("/")
+                    val entityType = item.optString("entityType").ifBlank { locationPath.getOrNull(0).orEmpty() }
+                    val entityCode = item.optString("entityCode").ifBlank { locationPath.getOrNull(1).orEmpty() }
+                    // Never invent a country identity when the source omits its entity metadata.
                     if (!entityType.equals("country", true) || !entityCode.equals(countryCode, true)) continue
                     val start = item.optLong("from", item.optLong("start", 0L))
                     val untilTime = item.optLong("until", 0L)
