@@ -58,6 +58,7 @@ private fun HistoryCard(item: SpeedTestResult) {
     Surface(color = Panel, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp)) {
             Text(date, color = Muted, fontSize = 10.sp)
+            Text("سرور: ${item.serverLocation}", color = Muted, fontSize = 9.sp)
             Spacer(Modifier.height(11.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 HistoryValue("دانلود", item.downloadMbps, "Mbps")
