@@ -134,7 +134,7 @@ object MlabNdt7Engine {
                                     uploadMetricSource = if (serverUploadMbps != null) "server" else "client-estimate",
                                     tcpRetransmissionPct = retransmissionPct,
                                     downloadBytes = down.appInfo.numBytes.toLong(),
-                                    uploadBytes = serverTcp?.bytesReceived ?: up.appInfo.numBytes.toLong()
+                                    uploadBytes = up.appInfo.numBytes.toLong()
                                 )
                             )
                         }
