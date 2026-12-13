@@ -56,7 +56,7 @@ object MlabNdt7Engine {
 
             override fun onMeasurementDownloadProgress(measurement: Measurement) {
                 recordRtt(measurement, downloadRtt)
-                if (measurement.origin.equals("server", ignoreCase = true)) downloadServerMeasurement.set(measurement)
+                if (measurement.origin?.equals("server", ignoreCase = true) == true) downloadServerMeasurement.set(measurement)
             }
 
             override fun onMeasurementUploadProgress(measurement: Measurement) {
@@ -92,13 +92,19 @@ object MlabNdt7Engine {
                             val jitterSamples = downloadRtt.zipWithNext { a, b -> abs(a - b) } + uploadRtt.zipWithNext { a, b -> abs(a - b) }
                             val jitter = jitterSamples.average().takeIf { it.isFinite() } ?: 0.0
                             val downloadTcp = downloadServerMeasurement.get()?.tcpInfo
-                            val retransmissionPct = if (downloadTcp?.bytesSent != null && downloadTcp.bytesSent > 0L && downloadTcp.bytesRetrans != null) {
-                                (downloadTcp.bytesRetrans.toDouble() * 100.0 / downloadTcp.bytesSent.toDouble()).coerceIn(0.0, 100.0)
-                            } else -1.0
+                            val retransmissionPct = downloadTcp?.let { tcp ->
+                                val sent = tcp.bytesSent
+                                val retransmitted = tcp.bytesRetrans
+                                if (sent != null && sent > 0L && retransmitted != null) {
+                                    (retransmitted.toDouble() * 100.0 / sent.toDouble()).coerceIn(0.0, 100.0)
+                                } else -1.0
+                            } ?: -1.0
                             val serverTcp = uploadServerMeasurement.get()?.tcpInfo
-                            val serverUploadMbps = if (serverTcp?.bytesReceived != null && (serverTcp.elapsedTime ?: 0L) > 0L) {
-                                serverTcp.bytesReceived.toDouble() * 8.0 / serverTcp.elapsedTime!!.toDouble()
-                            } else null
+                            val serverUploadMbps = serverTcp?.let { tcp ->
+                                val received = tcp.bytesReceived
+                                val elapsed = tcp.elapsedTime
+                                if (received != null && elapsed != null && elapsed > 0L) received.toDouble() * 8.0 / elapsed.toDouble() else null
+                            }
                             completed.complete(
                                 SpeedTestResult(
                                     downloadMbps = DataConverter.mbps(down),
