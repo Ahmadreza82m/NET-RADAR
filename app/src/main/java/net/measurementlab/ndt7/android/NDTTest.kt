@@ -17,13 +17,16 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.createHttpClient()) : DataPublisher {
-    private var downloader: Downloader? = null
-    private var uploader: Uploader? = null
-    private var executor: ExecutorService? = null
-    private var locateCall: Call? = null
     private val runLock = Semaphore(1)
+    private val activeRunRelease = AtomicReference<AtomicBoolean?>(null)
+    @Volatile private var downloader: Downloader? = null
+    @Volatile private var uploader: Uploader? = null
+    @Volatile private var executor: ExecutorService? = null
+    @Volatile private var locateCall: Call? = null
 
     open fun onServerSelected(result: NdtResult) {}
 
@@ -32,15 +35,25 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
             onFinished(null, IllegalStateException("A test is already running."), testType)
             return
         }
+
+        // Each run owns its release token. Late callbacks from a cancelled run
+        // cannot release the semaphore belonging to a newer run.
+        val released = AtomicBoolean(false)
+        activeRunRelease.set(released)
+        val runExecutor = Executors.newSingleThreadExecutor()
+        executor = runExecutor
         val transferLock = Semaphore(1)
-        executor = Executors.newSingleThreadExecutor()
         val locate = getHostname()
         locateCall = locate
+
         locate.enqueue(object : Callback {
             override fun onFailure(call: Call, error: IOException) {
-                onFinished(null, error, testType)
-                executor?.shutdown()
-                runLock.release()
+                try {
+                    onFinished(null, error, testType)
+                } finally {
+                    runExecutor.shutdownNow()
+                    releaseRunLock(released)
+                }
             }
 
             override fun onResponse(call: Call, response: Response) {
@@ -49,14 +62,18 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
                     if (!response.isSuccessful) error("M-Lab Locate returned HTTP ${response.code}")
                     val json = response.body?.string() ?: error("M-Lab Locate returned an empty response.")
                     val results = Gson().fromJson(json, HostnameResponse::class.java).results.orEmpty()
-                    val chosen = results.firstOrNull { it.urls.downloadWss.isNotBlank() && it.urls.uploadWss.isNotBlank() }
-                        ?: error("No NDT7 server is currently available.")
+                    val chosen = results.firstOrNull {
+                        it.urls.downloadWss.isNotBlank() && it.urls.uploadWss.isNotBlank()
+                    } ?: error("No NDT7 server is currently available.")
                     onServerSelected(chosen)
-                    selectTestType(testType, chosen.urls, transferLock)
+                    selectTestType(testType, chosen.urls, transferLock, runExecutor, released)
                 } catch (e: Exception) {
-                    onFinished(null, e, testType)
-                    executor?.shutdown()
-                    runCatching { runLock.release() }
+                    try {
+                        onFinished(null, e, testType)
+                    } finally {
+                        runExecutor.shutdownNow()
+                        releaseRunLock(released)
+                    }
                 } finally {
                     response.close()
                 }
@@ -69,24 +86,36 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         downloader?.cancel()
         uploader?.cancel()
         executor?.shutdownNow()
-        runCatching { runLock.release() }
+        activeRunRelease.get()?.let(::releaseRunLock)
     }
 
-    private fun selectTestType(testType: TestType, urls: NdtUrls, transferLock: Semaphore) {
-        val service = requireNotNull(executor)
+    private fun releaseRunLock(token: AtomicBoolean) {
+        if (token.compareAndSet(false, true)) {
+            runLock.release()
+            activeRunRelease.compareAndSet(token, null)
+        }
+    }
+
+    private fun selectTestType(
+        testType: TestType,
+        urls: NdtUrls,
+        transferLock: Semaphore,
+        runExecutor: ExecutorService,
+        released: AtomicBoolean
+    ) {
         when (testType) {
-            TestType.DOWNLOAD -> service.submit { startDownload(urls.downloadWss, service, transferLock) }
-            TestType.UPLOAD -> service.submit { startUpload(urls.uploadWss, service, transferLock) }
+            TestType.DOWNLOAD -> runExecutor.submit { startDownload(urls.downloadWss, runExecutor, transferLock) }
+            TestType.UPLOAD -> runExecutor.submit { startUpload(urls.uploadWss, runExecutor, transferLock) }
             TestType.DOWNLOAD_AND_UPLOAD -> {
-                service.submit { startDownload(urls.downloadWss, service, transferLock) }
-                service.submit { startUpload(urls.uploadWss, service, transferLock) }
+                runExecutor.submit { startDownload(urls.downloadWss, runExecutor, transferLock) }
+                runExecutor.submit { startUpload(urls.uploadWss, runExecutor, transferLock) }
             }
         }
-        service.shutdown()
+        runExecutor.shutdown()
         try {
-            service.awaitTermination(45, TimeUnit.SECONDS)
+            runExecutor.awaitTermination(45, TimeUnit.SECONDS)
         } finally {
-            runCatching { runLock.release() }
+            releaseRunLock(released)
         }
     }
 
