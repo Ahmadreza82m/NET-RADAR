@@ -34,8 +34,10 @@ class NetworkMonitor(context: Context) : AutoCloseable {
     private val _state = MutableStateFlow(previous)
     val state = _state.asStateFlow()
     private val eventWriter = ioScope.launch {
-        for ((event, snapshot, detail) in eventQueue) {
-            runCatching { NetworkEventStore(appContext).use { it.record(event, snapshot, detail) } }
+        NetworkEventStore(appContext).use { store ->
+            for ((event, snapshot, detail) in eventQueue) {
+                runCatching { store.record(event, snapshot, detail) }
+            }
         }
     }
 
@@ -50,13 +52,14 @@ class NetworkMonitor(context: Context) : AutoCloseable {
     }
 
     init {
+        // Let the writer drain already-queued transitions after the channel closes.
+        eventWriter.invokeOnCompletion { ioScope.cancel() }
         runCatching { manager.registerNetworkCallback(NetworkRequest.Builder().build(), callback) }
     }
 
     override fun close() {
         runCatching { manager.unregisterNetworkCallback(callback) }
         eventQueue.close()
-        ioScope.cancel()
     }
 
     private fun refresh(activeCapabilities: NetworkCapabilities? = null) {
