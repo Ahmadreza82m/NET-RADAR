@@ -135,12 +135,21 @@ object MlabNdt7Engine {
                             val serverUploadMbps = serverApp?.let { app ->
                                 val received = app.numBytes
                                 val elapsed = app.elapsedTime
-                                if (received != null && elapsed != null && elapsed > 0L) received.toDouble() * 8.0 / elapsed.toDouble() else null
+                                if (received != null && elapsed != null && elapsed > 0L) {
+                                    (received.toDouble() * 8.0 / elapsed.toDouble()).takeIf { it.isFinite() && it > 0.0 }
+                                } else null
                             }
+                            val measuredDownloadMbps = DataConverter.mbps(down).takeIf { it.isFinite() && it > 0.0 } ?: -1.0
+                            val measuredUploadMbps = (serverUploadMbps ?: DataConverter.mbps(up))
+                                .takeIf { it.isFinite() && it > 0.0 } ?: -1.0
+                            val measuredDownloadBytes = down.appInfo.numBytes
+                                .takeIf { it.isFinite() && it > 0.0 }?.toLong()?.coerceAtLeast(0L) ?: 0L
+                            val measuredUploadBytes = up.appInfo.numBytes
+                                .takeIf { it.isFinite() && it > 0.0 }?.toLong()?.coerceAtLeast(0L) ?: 0L
                             completed.complete(
                                 SpeedTestResult(
-                                    downloadMbps = DataConverter.mbps(down),
-                                    uploadMbps = serverUploadMbps ?: DataConverter.mbps(up),
+                                    downloadMbps = measuredDownloadMbps,
+                                    uploadMbps = measuredUploadMbps,
                                     pingMs = base,
                                     jitterMs = jitter,
                                     downloadLatencyMs = downLoaded,
@@ -149,8 +158,8 @@ object MlabNdt7Engine {
                                     serverHost = serverHost.get(),
                                     uploadMetricSource = if (serverUploadMbps != null) "server" else "client-estimate",
                                     tcpRetransmissionPct = retransmissionPct,
-                                    downloadBytes = down.appInfo.numBytes.toLong(),
-                                    uploadBytes = up.appInfo.numBytes.toLong(),
+                                    downloadBytes = measuredDownloadBytes,
+                                    uploadBytes = measuredUploadBytes,
                                     downloadVariationPct = variationPct(downloadSpeeds.toList()),
                                     uploadVariationPct = variationPct(uploadSpeeds.toList())
                                 )
