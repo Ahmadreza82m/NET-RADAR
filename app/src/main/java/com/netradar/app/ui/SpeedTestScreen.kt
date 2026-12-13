@@ -178,7 +178,7 @@ fun SpeedTestScreen() {
         SpeedLiveChart(liveSamples, running)
         Spacer(Modifier.height(12.dp))
         if (result != null) {
-            val totalBytes = result!!.downloadBytes + result!!.uploadBytes
+            val totalBytes = safeDataByteTotal(result!!.downloadBytes, result!!.uploadBytes)
             Surface(color = Color(0xFF11283A), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(13.dp)) {
                     Text("حجم داده آزمایشی", color = Muted, fontSize = 9.sp)
@@ -280,6 +280,12 @@ fun SpeedTestScreen() {
             }
         )
     }
+}
+
+private fun safeDataByteTotal(downloadBytes: Long, uploadBytes: Long): Long {
+    val download = downloadBytes.coerceAtLeast(0L)
+    val upload = uploadBytes.coerceAtLeast(0L)
+    return if (Long.MAX_VALUE - download < upload) Long.MAX_VALUE else download + upload
 }
 
 private fun formatDataVolume(bytes: Long): String {
