@@ -159,7 +159,7 @@ fun SpeedTestScreen() {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Info, null, tint = Cyan)
                 Spacer(Modifier.width(10.dp))
-                Text("NDT7 از نزدیک‌ترین سرور M-Lab استفاده می‌کند. سقف انتقال هر جهت ۲۵۰ مگابایت است؛ نتایج فنی در مجموعه‌داده عمومی M-Lab ثبت می‌شوند.", color = Muted, fontSize = 10.sp)
+                Text("NDT7 از یک اتصال TCP به نزدیک‌ترین سرور M-Lab استفاده می‌کند. سقف هر جهت ۲۵۰ مگابایت است؛ بالاتر از حدود ۲۰۰Mbps ممکن است سرعت کمتر از ظرفیت واقعی برآورد شود. داده فنی تست در مجموعه‌داده عمومی M-Lab ثبت می‌شود.", color = Muted, fontSize = 10.sp)
             }
         }
         if (hasMlabConsent) {
