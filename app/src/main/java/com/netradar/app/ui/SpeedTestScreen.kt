@@ -1,5 +1,6 @@
 package com.netradar.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -9,6 +10,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,8 +49,20 @@ fun SpeedTestScreen() {
         Spacer(Modifier.height(32.dp))
         Surface(color = Panel, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
-                    CircularProgressIndicator(progress = { if (running) 0.72f else 1f }, modifier = Modifier.fillMaxSize(), color = Cyan, trackColor = Color(0xFF26364B), strokeWidth = 9.dp)
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(230.dp)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val stroke = 13.dp.toPx()
+                        val radius = size.minDimension / 2f - stroke
+                        drawArc(color = Color(0xFF26384F), startAngle = 135f, sweepAngle = 270f, useCenter = false, style = Stroke(stroke, cap = StrokeCap.Round))
+                        drawArc(brush = Brush.sweepGradient(listOf(Cyan, Blue, Good, Cyan), center = center), startAngle = 135f, sweepAngle = 270f, useCenter = false, style = Stroke(stroke * 0.72f, cap = StrokeCap.Round))
+                        for (i in 0..36) {
+                            val angle = (135.0 + i * 7.5) * PI / 180.0
+                            val inner = radius - if (i % 3 == 0) 9.dp.toPx() else 4.dp.toPx()
+                            val outer = radius + 3.dp.toPx()
+                            val color = if (i % 3 == 0) Color(0xFF718BA7) else Color(0xFF344A63)
+                            drawLine(color, Offset(center.x + cos(angle).toFloat() * inner, center.y + sin(angle).toFloat() * inner), Offset(center.x + cos(angle).toFloat() * outer, center.y + sin(angle).toFloat() * outer), strokeWidth = if (i % 3 == 0) 1.6.dp.toPx() else 1.dp.toPx())
+                        }
+                    }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.NetworkCheck, null, tint = Cyan, modifier = Modifier.size(27.dp))
                         Spacer(Modifier.height(8.dp))
