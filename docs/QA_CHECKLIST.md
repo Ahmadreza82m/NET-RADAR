@@ -4,7 +4,7 @@ This checklist is the acceptance plan for the first installable release. Items a
 
 ## Automated unit tests
 
-- [ ] Network quality classifier: healthy, slow, failed, even-sized and empty sample sets.
+- [ ] Network quality classifier: healthy, slow, failed, even-sized, empty, negative-latency and extreme-value samples.
 - [ ] Speed result calculations: loaded latency and bufferbloat deltas.
 - [ ] Database migration from every supported schema version.
 - [ ] Android instrumentation smoke tests: dashboard, speed-test, network-center, history and settings navigation.
