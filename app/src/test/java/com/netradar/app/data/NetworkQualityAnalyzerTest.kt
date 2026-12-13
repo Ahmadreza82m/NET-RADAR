@@ -60,6 +60,18 @@ class NetworkQualityAnalyzerTest {
         assertEquals(250L, result!!.medianLatencyMs)
     }
 
+    @Test fun httpServerErrorsAreNotMisclassifiedAsNetworkLoss() {
+        val result = NetworkQualityAnalyzer.assess(listOf(
+            probe(ProbeState.SERVICE_ERROR, 180),
+            probe(ProbeState.REACHABLE, 120),
+            probe(ProbeState.REACHABLE, 140)
+        ))!!
+        assertEquals(3, result.reachableCount)
+        assertEquals(1, result.serviceErrorCount)
+        assertEquals(0, result.failedCount)
+        assertFalse(result.degraded)
+    }
+
     @Test fun emptyProbeSetHasNoAssessment() {
         assertNull(NetworkQualityAnalyzer.assess(emptyList()))
     }
