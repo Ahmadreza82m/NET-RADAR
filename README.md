@@ -32,6 +32,11 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 - OkHttp + Gson for NDT7 Locate/WebSocket protocol
 - IODA public outage API
 
+## Project documentation
+
+- [Architecture and data flows](docs/ARCHITECTURE.md)
+- [Device QA checklist](docs/QA_CHECKLIST.md)
+
 ## Quality assurance
 
 The device acceptance checklist is in [`docs/QA_CHECKLIST.md`](docs/QA_CHECKLIST.md). Items remain unchecked until they are actually executed.
