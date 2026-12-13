@@ -337,6 +337,9 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
 
 @Composable
 private fun NetworkAlertCard(alert: PublicNetworkAlert) {
+    val alertTime = remember(alert.occurredAt) {
+        if (alert.occurredAt > 0L) SimpleDateFormat("MM/dd  HH:mm", Locale.getDefault()).format(Date(alert.occurredAt * 1000L)) else "زمان نامشخص"
+    }
     val color = when (alert.level) {
         "critical" -> Danger
         "warning" -> Warning
@@ -375,6 +378,9 @@ private fun NetworkAlertCard(alert: PublicNetworkAlert) {
                 Text("خط مبنا: ${alert.baselineValue.toInt()}", color = Muted, fontSize = 9.sp)
                 Text(drop?.let { "افت $it٪" } ?: "افت نامشخص", color = if (drop != null && drop >= 20) Warning else Muted, fontSize = 9.sp)
             }
+            Spacer(Modifier.height(5.dp))
+            Text("زمان سیگنال: $alertTime", color = Muted, fontSize = 8.sp)
+            if (alert.condition.isNotBlank()) Text("شرط تشخیص: ${alert.condition}", color = Muted, fontSize = 8.sp, maxLines = 2)
         }
     }
 }
