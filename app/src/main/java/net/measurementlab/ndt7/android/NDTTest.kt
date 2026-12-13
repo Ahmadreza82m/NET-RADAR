@@ -17,6 +17,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -103,17 +104,44 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         runExecutor: ExecutorService,
         released: AtomicBoolean
     ) {
+        fun submitTransfer(block: () -> Unit) {
+            runExecutor.submit {
+                try {
+                    block()
+                } catch (e: Exception) {
+                    onFinished(
+                        null,
+                        e,
+                        if (testType == TestType.DOWNLOAD_AND_UPLOAD) TestType.DOWNLOAD_AND_UPLOAD else testType
+                    )
+                    downloader?.cancel()
+                    uploader?.cancel()
+                    runExecutor.shutdownNow()
+                }
+            }
+        }
+
         when (testType) {
-            TestType.DOWNLOAD -> runExecutor.submit { startDownload(urls.downloadWss, runExecutor, transferLock) }
-            TestType.UPLOAD -> runExecutor.submit { startUpload(urls.uploadWss, runExecutor, transferLock) }
+            TestType.DOWNLOAD -> submitTransfer { startDownload(urls.downloadWss, runExecutor, transferLock) }
+            TestType.UPLOAD -> submitTransfer { startUpload(urls.uploadWss, runExecutor, transferLock) }
             TestType.DOWNLOAD_AND_UPLOAD -> {
-                runExecutor.submit { startDownload(urls.downloadWss, runExecutor, transferLock) }
-                runExecutor.submit { startUpload(urls.uploadWss, runExecutor, transferLock) }
+                submitTransfer { startDownload(urls.downloadWss, runExecutor, transferLock) }
+                submitTransfer { startUpload(urls.uploadWss, runExecutor, transferLock) }
             }
         }
         runExecutor.shutdown()
         try {
-            runExecutor.awaitTermination(45, TimeUnit.SECONDS)
+            val completed = runExecutor.awaitTermination(45, TimeUnit.SECONDS)
+            if (!completed) {
+                downloader?.cancel()
+                uploader?.cancel()
+                runExecutor.shutdownNow()
+                onFinished(
+                    null,
+                    TimeoutException("NDT7 transfer did not finish within 45 seconds."),
+                    if (testType == TestType.DOWNLOAD_AND_UPLOAD) TestType.DOWNLOAD_AND_UPLOAD else testType
+                )
+            }
         } finally {
             releaseRunLock(released)
         }
