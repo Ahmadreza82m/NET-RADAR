@@ -76,20 +76,21 @@ fun RegionalOutageMap(showSignal: Boolean, eventCount: Int) {
 
                 regions.forEach { region ->
                     region.paths.forEach { points ->
-                        if (points.size < 3) return@forEach
-                        val path = Path()
-                        points.forEachIndexed { index, point ->
-                            val x = left + point.first * mapWidth
-                            val y = top + point.second * mapHeight
-                            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                        }
-                        path.close()
-                        if (region.code == "IR") {
-                            drawPath(path, brush = Brush.linearGradient(listOf(Color(0xFF1C5264), Color(0xFF18364E))))
-                            drawPath(path, color = Cyan.copy(alpha = 0.82f), style = Stroke(width = 1.6.dp.toPx()))
-                        } else {
-                            drawPath(path, color = Color(0xFF14283C))
-                            drawPath(path, color = Color(0xFF3B536B), style = Stroke(width = 0.85.dp.toPx()))
+                        if (points.size >= 3) {
+                            val path = Path()
+                            points.forEachIndexed { index, point ->
+                                val x = left + point.first * mapWidth
+                                val y = top + point.second * mapHeight
+                                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                            }
+                            path.close()
+                            if (region.code == "IR") {
+                                drawPath(path, brush = Brush.linearGradient(listOf(Color(0xFF1C5264), Color(0xFF18364E))))
+                                drawPath(path, color = Cyan.copy(alpha = 0.82f), style = Stroke(width = 1.6.dp.toPx()))
+                            } else {
+                                drawPath(path, color = Color(0xFF14283C))
+                                drawPath(path, color = Color(0xFF3B536B), style = Stroke(width = 0.85.dp.toPx()))
+                            }
                         }
                     }
                 }
