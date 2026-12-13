@@ -50,7 +50,7 @@ fun RegionalOutageMap(showSignal: Boolean, eventCount: Int, dataComplete: Boolea
                     Text("نقشه منطقه‌ای شبکه", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
                 Surface(color = Color(0xFF183246), shape = RoundedCornerShape(30.dp)) {
-                    Text("آفلاین", color = Cyan, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                    Text("نقشه آفلاین", color = Cyan, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                 }
             }
             Spacer(Modifier.height(12.dp))
