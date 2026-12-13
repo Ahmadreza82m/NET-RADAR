@@ -35,7 +35,7 @@ fun NetradarApp(network: NetworkSnapshot) {
     Scaffold(
         containerColor = Ink,
         bottomBar = {
-            NavigationBar(containerColor = Color(0xFF0D1727), tonalElevation = 0.dp) {
+            NavigationBar(modifier = Modifier.navigationBarsPadding(), containerColor = Color(0xFF0D1727), tonalElevation = 0.dp) {
                 val items = listOf(
                     Destination.HOME to Icons.Rounded.Radar,
                     Destination.TEST to Icons.Rounded.Speed,
