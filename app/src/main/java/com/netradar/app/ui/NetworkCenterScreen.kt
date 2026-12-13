@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netradar.app.data.*
 import com.netradar.app.ui.theme.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -106,6 +107,8 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             eventsError = null
             try {
                 events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 eventsError = e.message ?: "خواندن تاریخچه رخدادها ناموفق بود."
             } finally {
