@@ -16,3 +16,11 @@ data class SpeedTestResult(
     val downloadBufferbloatMs: Double get() = if (pingMs <= 0.0 || downloadLatencyMs <= 0.0) 0.0 else (downloadLatencyMs - pingMs).coerceAtLeast(0.0)
     val uploadBufferbloatMs: Double get() = if (pingMs <= 0.0 || uploadLatencyMs <= 0.0) 0.0 else (uploadLatencyMs - pingMs).coerceAtLeast(0.0)
 }
+
+enum class SpeedDirection { DOWNLOAD, UPLOAD }
+
+data class SpeedTestProgress(
+    val direction: SpeedDirection,
+    val speedMbps: Double,
+    val elapsedMillis: Long
+)
