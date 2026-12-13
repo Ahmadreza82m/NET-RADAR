@@ -78,7 +78,14 @@ fun NetradarApp(network: NetworkSnapshot) {
 private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSettings: () -> Unit, onOpenNetworkCenter: () -> Unit) {
     val context = LocalContext.current
     var latest by remember { mutableStateOf<SpeedTestResult?>(null) }
-    LaunchedEffect(Unit) { latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } } }
+    var latestLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        try {
+            latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } }
+        } finally {
+            latestLoaded = true
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
