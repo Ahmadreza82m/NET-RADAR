@@ -91,7 +91,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
 
     fun loadEvents() {
         if (eventsLoadJob?.isActive == true) return
-        eventsLoadJob = scope.launch {
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             eventsLoaded = false
             eventsError = null
             try {
@@ -105,8 +105,13 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 eventsError = e.message ?: "خواندن تاریخچه رخدادها ناموفق بود."
             } finally {
                 eventsLoaded = true
+                if (eventsLoadJob === kotlinx.coroutines.currentCoroutineContext()[Job]) {
+                    eventsLoadJob = null
+                }
             }
         }
+        eventsLoadJob = job
+        job.start()
     }
 
     DisposableEffect(lifecycleOwner) {
