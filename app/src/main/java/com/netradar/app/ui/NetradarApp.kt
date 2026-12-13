@@ -154,7 +154,7 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
                     Text("شروع بررسی شبکه", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     Text("تست سرعت و کیفیت اتصال را اجرا کنید.", color = Muted, fontSize = 11.sp)
                 }
-                Icon(Icons.Rounded.ArrowForward, null, tint = Cyan)
+                Icon(Icons.Rounded.ArrowBack, null, tint = Cyan)
             }
         }
         Spacer(Modifier.height(20.dp))
