@@ -1,5 +1,6 @@
 package com.netradar.app.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,6 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,8 +49,57 @@ fun HistoryScreen() {
                 Text("پس از اولین تست، نتایج اینجا ذخیره می‌شوند.", color = Muted, fontSize = 11.sp)
             }
         } else {
+            HistoryTrendCard(items.take(7).reversed())
+            Spacer(Modifier.height(12.dp))
             LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 items(items) { item -> HistoryCard(item) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryTrendCard(data: List<SpeedTestResult>) {
+    val average = data.map { it.downloadMbps }.average().takeIf { it.isFinite() } ?: 0.0
+    val maximum = (data.maxOfOrNull { it.downloadMbps } ?: 0.0).coerceAtLeast(1.0)
+    Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(15.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("روند سرعت دانلود", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("آخرین ${data.size} تست ثبت‌شده", color = Muted, fontSize = 9.sp)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("%.1f".format(average), color = Cyan, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text("میانگین Mbps", color = Muted, fontSize = 9.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Canvas(Modifier.fillMaxWidth().height(104.dp)) {
+                val left = 5.dp.toPx()
+                val right = size.width - 5.dp.toPx()
+                val top = 7.dp.toPx()
+                val bottom = size.height - 7.dp.toPx()
+                for (line in 0..3) {
+                    val y = top + (bottom - top) * line / 3f
+                    drawLine(Color(0xFF29394E), Offset(left, y), Offset(right, y), strokeWidth = 1.dp.toPx())
+                }
+                if (data.isNotEmpty()) {
+                    val path = Path()
+                    val points = data.mapIndexed { index, item ->
+                        val x = if (data.size == 1) (left + right) / 2f else left + (right - left) * index / (data.size - 1).toFloat()
+                        val y = bottom - (bottom - top) * (item.downloadMbps / maximum).toFloat().coerceIn(0f, 1f)
+                        Offset(x, y)
+                    }
+                    points.forEachIndexed { index, point ->
+                        if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
+                    }
+                    drawPath(path, color = Cyan, style = Stroke(width = 2.5.dp.toPx()))
+                    points.forEach { point ->
+                        drawCircle(Color(0xFF0D1A2C), radius = 5.dp.toPx(), center = point)
+                        drawCircle(Cyan, radius = 3.dp.toPx(), center = point)
+                    }
+                }
             }
         }
     }
