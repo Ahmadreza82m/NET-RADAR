@@ -63,6 +63,20 @@ class IodaResponseParserTest {
     }
 
     @Test
+    fun discardsEventWhoseEndPrecedesOrMatchesItsStart() {
+        assertEquals(null, parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"IR","from":950,"until":950}"""),
+            "IR",
+            1000
+        ))
+        assertEquals(null, parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"IR","from":960,"until":950}"""),
+            "IR",
+            1000
+        ))
+    }
+
+    @Test
     fun outageWithMissingOrWrongEntityIsDiscarded() {
         assertEquals(null, parseIodaOutageEvent(JSONObject("""{"from":900,"until":950}"""), "IR", 1000))
         assertEquals(null, parseIodaOutageEvent(JSONObject("""{"entityType":"country","entityCode":"US","from":900,"until":950}"""), "IR", 1000))
