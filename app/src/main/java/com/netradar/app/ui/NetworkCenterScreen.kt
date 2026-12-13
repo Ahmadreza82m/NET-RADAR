@@ -33,6 +33,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -88,6 +90,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 monitorEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)
+                loadEvents()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -128,8 +131,17 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
         }
     }
     LaunchedEffect(Unit) {
-        loadEvents()
+        while (isActive) {
+            loadEvents()
+            delay(30_000L)
+        }
+    }
+    LaunchedEffect(Unit) {
         refreshPublicFeeds()
+        while (isActive) {
+            delay(15 * 60_000L)
+            refreshPublicFeeds()
+        }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 20.dp)) {
