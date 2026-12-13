@@ -165,7 +165,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text("پایش زنده در پس‌زمینه", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (monitorEnabled) "ثبت رخدادها و بررسی کیفیت هر ۲ دقیقه فعال است" else "ثبت قطعی‌ها و بررسی دوره‌ای کیفیت در پس‌زمینه", color = Muted, fontSize = 9.sp)
+                    Text(if (monitorEnabled) "هر ۲ دقیقه سه مقصد بررسی می‌شوند؛ IP عمومی برای آن سرویس‌ها قابل مشاهده است" else "ثبت قطعی‌ها و بررسی دوره‌ای کیفیت در پس‌زمینه", color = Muted, fontSize = 9.sp)
                     if (monitorMessage != null) Text(monitorMessage!!, color = Warning, fontSize = 9.sp)
                 }
                 Switch(
