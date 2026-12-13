@@ -25,6 +25,7 @@ object MlabNdt7Engine {
         val download = AtomicReference<ClientResponse?>(null)
         val upload = AtomicReference<ClientResponse?>(null)
         val uploadServerMeasurement = AtomicReference<Measurement?>(null)
+        val downloadServerMeasurement = AtomicReference<Measurement?>(null)
         val firstError = AtomicReference<Throwable?>(null)
         val serverLocation = AtomicReference("M-Lab")
         val serverHost = AtomicReference("")
@@ -55,6 +56,7 @@ object MlabNdt7Engine {
 
             override fun onMeasurementDownloadProgress(measurement: Measurement) {
                 recordRtt(measurement, downloadRtt)
+                if (measurement.origin.equals("server", ignoreCase = true)) downloadServerMeasurement.set(measurement)
             }
 
             override fun onMeasurementUploadProgress(measurement: Measurement) {
@@ -89,6 +91,10 @@ object MlabNdt7Engine {
                             val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: base
                             val jitterSamples = downloadRtt.zipWithNext { a, b -> abs(a - b) } + uploadRtt.zipWithNext { a, b -> abs(a - b) }
                             val jitter = jitterSamples.average().takeIf { it.isFinite() } ?: 0.0
+                            val downloadTcp = downloadServerMeasurement.get()?.tcpInfo
+                            val retransmissionPct = if (downloadTcp?.bytesSent != null && downloadTcp.bytesSent > 0L && downloadTcp.bytesRetrans != null) {
+                                downloadTcp.bytesRetrans.toDouble() * 100.0 / downloadTcp.bytesSent.toDouble()
+                            } else -1.0
                             val serverTcp = uploadServerMeasurement.get()?.tcpInfo
                             val serverUploadMbps = if (serverTcp?.bytesReceived != null && (serverTcp.elapsedTime ?: 0L) > 0L) {
                                 serverTcp.bytesReceived.toDouble() * 8.0 / serverTcp.elapsedTime!!.toDouble()
@@ -103,7 +109,8 @@ object MlabNdt7Engine {
                                     uploadLatencyMs = upLoaded,
                                     serverLocation = serverLocation.get(),
                                     serverHost = serverHost.get(),
-                                    uploadMetricSource = if (serverUploadMbps != null) "server" else "client-estimate"
+                                    uploadMetricSource = if (serverUploadMbps != null) "server" else "client-estimate",
+                                    tcpRetransmissionPct = retransmissionPct
                                 )
                             )
                         }
