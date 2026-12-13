@@ -165,7 +165,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text("پایش زنده در پس‌زمینه", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (monitorEnabled) "ثبت رخدادها با اعلان دائمی فعال است" else "برای ثبت قطعی‌ها هنگام خروج از اپ فعالش کن", color = Muted, fontSize = 9.sp)
+                    Text(if (monitorEnabled) "ثبت رخدادها و بررسی کیفیت هر ۲ دقیقه فعال است" else "ثبت قطعی‌ها و بررسی دوره‌ای کیفیت در پس‌زمینه", color = Muted, fontSize = 9.sp)
                     if (monitorMessage != null) Text(monitorMessage!!, color = Warning, fontSize = 9.sp)
                 }
                 Switch(
@@ -395,11 +395,14 @@ private fun EventCard(event: NetworkEvent) {
         NetworkEventType.CONNECTED, NetworkEventType.INTERNET_RESTORED -> Icons.Rounded.Wifi
         NetworkEventType.DISCONNECTED, NetworkEventType.INTERNET_LOST -> Icons.Rounded.WifiOff
         NetworkEventType.NETWORK_CHANGED -> Icons.Rounded.SwapHoriz
+        NetworkEventType.QUALITY_DEGRADED -> Icons.Rounded.TrendingDown
+        NetworkEventType.QUALITY_RECOVERED -> Icons.Rounded.TrendingUp
     }
     val color = when (event.type) {
         NetworkEventType.CONNECTED, NetworkEventType.INTERNET_RESTORED -> Good
         NetworkEventType.DISCONNECTED, NetworkEventType.INTERNET_LOST -> Danger
-        NetworkEventType.NETWORK_CHANGED -> Warning
+        NetworkEventType.NETWORK_CHANGED, NetworkEventType.QUALITY_DEGRADED -> Warning
+        NetworkEventType.QUALITY_RECOVERED -> Good
     }
     val time = remember(event.occurredAt) { SimpleDateFormat("MM/dd  HH:mm:ss", Locale.getDefault()).format(Date(event.occurredAt)) }
     Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
