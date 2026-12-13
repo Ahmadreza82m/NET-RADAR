@@ -7,6 +7,18 @@ import org.junit.Test
 
 class IodaResponseParserTest {
     @Test
+    fun normalizesLowercaseCountryCode() {
+        IodaOutageRepository(countryCode = "ir")
+    }
+
+    @Test
+    fun rejectsMalformedCountryCodeBeforeBuildingRequests() {
+        assertThrows(IllegalArgumentException::class.java) {
+            IodaOutageRepository(countryCode = "IR/../")
+        }
+    }
+
+    @Test
     fun acceptsRawArrayResponse() {
         val rows = extractIodaRows("""[{"id":1}]""", listOf("events"))
         assertEquals(1, rows.length())
