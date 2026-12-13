@@ -20,6 +20,20 @@ class SpeedTestResultTest {
     }
 
     @Test
+    fun missingBaselineRttDoesNotBecomeZeroBufferbloat() {
+        val result = SpeedTestResult(
+            downloadMbps = 10.0,
+            uploadMbps = 2.0,
+            pingMs = -1.0,
+            jitterMs = -1.0,
+            downloadLatencyMs = 90.0,
+            uploadLatencyMs = 70.0
+        )
+        assertEquals(-1.0, result.downloadBufferbloatMs, 0.001)
+        assertEquals(-1.0, result.uploadBufferbloatMs, 0.001)
+    }
+
+    @Test
     fun negativeLatencyDeltaIsClampedToZero() {
         val result = SpeedTestResult(
             downloadMbps = 10.0,
