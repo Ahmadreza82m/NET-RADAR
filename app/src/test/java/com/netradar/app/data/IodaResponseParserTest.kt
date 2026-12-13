@@ -57,4 +57,30 @@ class IodaResponseParserTest {
             extractIodaRows("""{"error":"upstream unavailable","data":[]}""", listOf("events"))
         }
     }
+
+    @Test
+    fun acceptsEmptyArrayAsAValidEmptyFeed() {
+        val rows = extractIodaRows("[]", listOf("events"))
+        assertEquals(0, rows.length())
+    }
+
+    @Test
+    fun acceptsEnvelopeWithNullErrorAndEmptyData() {
+        val rows = extractIodaRows("""{"error":null,"data":[]}""", listOf("events"))
+        assertEquals(0, rows.length())
+    }
+
+    @Test
+    fun rejectsMalformedJson() {
+        assertThrows(org.json.JSONException::class.java) {
+            extractIodaRows("""{"data":[}""", listOf("events"))
+        }
+    }
+
+    @Test
+    fun rejectsEnvelopeWhenNamedCollectionHasWrongType() {
+        assertThrows(IllegalStateException::class.java) {
+            extractIodaRows("""{"data":{"events":"not-an-array"}}""", listOf("events"))
+        }
+    }
 }
