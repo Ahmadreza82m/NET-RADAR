@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,8 +33,8 @@ fun SettingsScreen() {
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0" }.getOrDefault("1.0.0")
     }
-    val hasConsent = remember {
-        context.getSharedPreferences("netradar_privacy", 0).getBoolean("mlab_ndt7_consent", false)
+    var hasConsent by remember {
+        mutableStateOf(context.getSharedPreferences("netradar_privacy", 0).getBoolean("mlab_ndt7_consent", false))
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 22.dp, bottom = 24.dp)) {
@@ -109,7 +110,10 @@ fun SettingsScreen() {
                         when (action) {
                             "tests" -> withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.clear() } }
                             "events" -> withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.clear() } }
-                            "consent" -> context.getSharedPreferences("netradar_privacy", 0).edit().remove("mlab_ndt7_consent").apply()
+                            "consent" -> {
+                                context.getSharedPreferences("netradar_privacy", 0).edit().remove("mlab_ndt7_consent").apply()
+                                hasConsent = false
+                            }
                         }
                         message = when (action) {
                             "tests" -> "تاریخچه تست‌ها پاک شد."
