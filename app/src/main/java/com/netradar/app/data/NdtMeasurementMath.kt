@@ -3,6 +3,27 @@ package com.netradar.app.data
 import kotlin.math.sqrt
 
 internal object NdtMeasurementMath {
+    /**
+     * NDT7 elapsed time is measured in microseconds. Bits per microsecond
+     * therefore has the same numeric value as megabits per second.
+     */
+    fun intervalMbps(
+        currentBytes: Long,
+        currentElapsedMicros: Long,
+        previousBytes: Long,
+        previousElapsedMicros: Long
+    ): Double? {
+        if (currentBytes < 0L || previousBytes < 0L ||
+            currentElapsedMicros <= previousElapsedMicros ||
+            currentBytes <= previousBytes
+        ) return null
+
+        val byteDelta = currentBytes - previousBytes
+        val timeDelta = currentElapsedMicros - previousElapsedMicros
+        return (byteDelta.toDouble() * 8.0 / timeDelta.toDouble())
+            .takeIf { it.isFinite() && it > 0.0 }
+    }
+
     fun variationPct(samples: List<Double>): Double {
         val valid = samples.drop(1).filter { it.isFinite() && it > 0.0 }
         if (valid.size < 3) return -1.0
