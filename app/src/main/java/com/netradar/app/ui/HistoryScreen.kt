@@ -140,7 +140,7 @@ private fun HistoryCard(item: SpeedTestResult) {
                 HistoryValue("دانلود", item.downloadMbps, "Mbps", Modifier.weight(1f))
                 HistoryValue("آپلود", item.uploadMbps, "Mbps", Modifier.weight(1f))
                 HistoryValue("RTT پایه", item.pingMs.takeIf { it > 0.0 } ?: -1.0, "ms", Modifier.weight(1f))
-                HistoryValue("جیتر", item.jitterMs.takeIf { it > 0.0 } ?: -1.0, "ms", Modifier.weight(1f))
+                HistoryValue("جیتر", item.jitterMs.takeIf { it >= 0.0 } ?: -1.0, "ms", Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
             HorizontalDivider(color = Color(0xFF29394E))
