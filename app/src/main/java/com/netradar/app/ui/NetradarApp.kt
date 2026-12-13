@@ -1,5 +1,6 @@
 package com.netradar.app.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -60,12 +61,14 @@ fun NetradarApp(network: NetworkSnapshot) {
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1A2C), Ink))).padding(padding)) {
-            when (selected) {
-                Destination.HOME -> Dashboard(network, onOpenTest = { selected = Destination.TEST }, onOpenSettings = { selected = Destination.SETTINGS })
-                Destination.TEST -> SpeedTestScreen()
-                Destination.EVENTS -> NetworkCenterScreen(network)
-                Destination.HISTORY -> HistoryScreen()
-                Destination.SETTINGS -> SettingsScreen()
+            AnimatedContent(targetState = selected, label = "tabTransition") { destination ->
+                when (destination) {
+                    Destination.HOME -> Dashboard(network, onOpenTest = { selected = Destination.TEST }, onOpenSettings = { selected = Destination.SETTINGS })
+                    Destination.TEST -> SpeedTestScreen()
+                    Destination.EVENTS -> NetworkCenterScreen(network)
+                    Destination.HISTORY -> HistoryScreen()
+                    Destination.SETTINGS -> SettingsScreen()
+                }
             }
         }
     }
