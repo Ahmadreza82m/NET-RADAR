@@ -64,7 +64,7 @@ class NetworkMonitoringService : Service() {
             else -> "اتصال شبکه قطع شده است"
         }
         val manager = getSystemService(NotificationManager::class.java)
-        manager.notify(notificationId, buildNotification(message))
+        runCatching { manager.notify(notificationId, buildNotification(message)) }
     }
 
     private fun buildNotification(message: String): Notification {
