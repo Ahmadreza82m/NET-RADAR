@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netradar_history.db", null, 6) {
+class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netradar_history.db", null, 7) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE speed_tests (
@@ -22,7 +22,9 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
                 upload_metric_source TEXT NOT NULL DEFAULT 'server',
                 tcp_retransmission_pct REAL NOT NULL DEFAULT -1,
                 download_bytes INTEGER NOT NULL DEFAULT 0,
-                upload_bytes INTEGER NOT NULL DEFAULT 0
+                upload_bytes INTEGER NOT NULL DEFAULT 0,
+                download_variation_pct REAL NOT NULL DEFAULT -1,
+                upload_variation_pct REAL NOT NULL DEFAULT -1
             )
         """.trimIndent())
     }
@@ -46,6 +48,10 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
             db.execSQL("ALTER TABLE speed_tests ADD COLUMN download_bytes INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE speed_tests ADD COLUMN upload_bytes INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 7) {
+            db.execSQL("ALTER TABLE speed_tests ADD COLUMN download_variation_pct REAL NOT NULL DEFAULT -1")
+            db.execSQL("ALTER TABLE speed_tests ADD COLUMN upload_variation_pct REAL NOT NULL DEFAULT -1")
+        }
     }
 
     fun save(result: SpeedTestResult) {
@@ -63,6 +69,8 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
             put("tcp_retransmission_pct", result.tcpRetransmissionPct)
             put("download_bytes", result.downloadBytes)
             put("upload_bytes", result.uploadBytes)
+            put("download_variation_pct", result.downloadVariationPct)
+            put("upload_variation_pct", result.uploadVariationPct)
         }
         writableDatabase.insertOrThrow("speed_tests", null, values)
         writableDatabase.execSQL("DELETE FROM speed_tests WHERE id NOT IN (SELECT id FROM speed_tests ORDER BY tested_at DESC LIMIT 1000)")
@@ -74,7 +82,7 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
         val items = mutableListOf<SpeedTestResult>()
         readableDatabase.query(
             "speed_tests",
-            arrayOf("tested_at", "download_mbps", "upload_mbps", "ping_ms", "jitter_ms", "download_latency_ms", "upload_latency_ms", "server_location", "server_host", "upload_metric_source", "tcp_retransmission_pct", "download_bytes", "upload_bytes"),
+            arrayOf("tested_at", "download_mbps", "upload_mbps", "ping_ms", "jitter_ms", "download_latency_ms", "upload_latency_ms", "server_location", "server_host", "upload_metric_source", "tcp_retransmission_pct", "download_bytes", "upload_bytes", "download_variation_pct", "upload_variation_pct"),
             null, null, null, null, "tested_at DESC", limit.toString()
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -91,7 +99,9 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
                     uploadMetricSource = cursor.getString(9),
                     tcpRetransmissionPct = cursor.getDouble(10),
                     downloadBytes = cursor.getLong(11),
-                    uploadBytes = cursor.getLong(12)
+                    uploadBytes = cursor.getLong(12),
+                    downloadVariationPct = cursor.getDouble(13),
+                    uploadVariationPct = cursor.getDouble(14)
                 )
             }
         }
