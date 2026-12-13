@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import net.measurementlab.ndt7.android.models.CallbackRegistry
 import net.measurementlab.ndt7.android.models.HostnameResponse
 import net.measurementlab.ndt7.android.models.NdtUrls
+import net.measurementlab.ndt7.android.models.NdtResult
 import net.measurementlab.ndt7.android.utils.HttpClientFactory
 import okhttp3.Call
 import okhttp3.Callback
@@ -23,6 +24,8 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
     private var executor: ExecutorService? = null
     private var locateCall: Call? = null
     private val runLock = Semaphore(1)
+
+    open fun onServerSelected(result: NdtResult) {}
 
     fun startTest(testType: TestType) {
         if (!runLock.tryAcquire()) {
@@ -48,6 +51,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
                     val results = Gson().fromJson(json, HostnameResponse::class.java).results.orEmpty()
                     val chosen = results.firstOrNull { it.urls.downloadWss.isNotBlank() && it.urls.uploadWss.isNotBlank() }
                         ?: error("No NDT7 server is currently available.")
+                    onServerSelected(chosen)
                     selectTestType(testType, chosen.urls, transferLock)
                 } catch (e: Exception) {
                     onFinished(null, e, testType)
