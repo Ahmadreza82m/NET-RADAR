@@ -30,6 +30,8 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] RTT, jitter, loaded latency, retransmission ratio and within-test variation.
 - [ ] Download/upload payload volume and 250 MB per-direction cap.
 - [ ] Cancel during locate, download and upload without leaving sockets or jobs active.
+- [ ] Repeated start/stop and timeout paths release the NDT7 run lock exactly once; a cancelled run cannot unlock a newer run.
+- [ ] Locate, transfer-task, and WebSocket failures reach the UI instead of waiting for the outer timeout.
 - [ ] No false zero values when measurements are unavailable.
 - [ ] Results saved once and shown in dashboard/history.
 
