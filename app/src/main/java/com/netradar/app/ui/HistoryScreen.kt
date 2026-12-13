@@ -116,17 +116,17 @@ private fun HistoryCard(item: SpeedTestResult) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 HistoryValue("دانلود", item.downloadMbps, "Mbps")
                 HistoryValue("آپلود", item.uploadMbps, "Mbps")
-                HistoryValue("RTT پایه", item.pingMs, "ms")
-                HistoryValue("جیتر", item.jitterMs, "ms")
+                HistoryValue("RTT پایه", item.pingMs.takeIf { it > 0.0 } ?: -1.0, "ms")
+                HistoryValue("جیتر", item.jitterMs.takeIf { it > 0.0 } ?: -1.0, "ms")
             }
             Spacer(Modifier.height(12.dp))
             HorizontalDivider(color = Color(0xFF29394E))
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                HistoryValue("تأخیر زیر بار دانلود", item.downloadLatencyMs, "ms")
-                HistoryValue("تأخیر زیر بار آپلود", item.uploadLatencyMs, "ms")
-                HistoryValue("افزایش دانلود", item.downloadBufferbloatMs, "ms")
-                HistoryValue("افزایش آپلود", item.uploadBufferbloatMs, "ms")
+                HistoryValue("تأخیر زیر بار دانلود", item.downloadLatencyMs.takeIf { it > 0.0 } ?: -1.0, "ms")
+                HistoryValue("تأخیر زیر بار آپلود", item.uploadLatencyMs.takeIf { it > 0.0 } ?: -1.0, "ms")
+                HistoryValue("افزایش دانلود", if (item.pingMs > 0.0) item.downloadBufferbloatMs else -1.0, "ms")
+                HistoryValue("افزایش آپلود", if (item.pingMs > 0.0) item.uploadBufferbloatMs else -1.0, "ms")
             }
         }
     }
@@ -137,7 +137,7 @@ private fun HistoryValue(label: String, value: Double, unit: String) {
     Column {
         Text(label, color = Muted, fontSize = 9.sp)
         Spacer(Modifier.height(4.dp))
-        Text("%.1f".format(value), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(if (value < 0.0) "—" else "%.1f".format(value), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text(unit, color = Muted, fontSize = 8.sp)
     }
 }
