@@ -77,6 +77,8 @@ fun SpeedTestScreen() {
                     stage = "در حال ذخیره نتیجه…"
                     try {
                         withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (saveError: Exception) {
                         val detail = saveError.message ?: "خطای حافظه"
                         saveWarning = "تست انجام شد، اما ذخیره در تاریخچه ناموفق بود: $detail"
