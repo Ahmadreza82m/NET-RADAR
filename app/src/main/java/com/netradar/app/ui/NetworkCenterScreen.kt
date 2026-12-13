@@ -49,6 +49,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     val scope = rememberCoroutineScope()
     val monitorPrefs = remember { context.getSharedPreferences(NetworkMonitoringService.PREFS, 0) }
     var monitorEnabled by remember { mutableStateOf(monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)) }
+    var alertsEnabled by remember { mutableStateOf(monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ALERTS_ENABLED, true)) }
     var monitorMessage by remember { mutableStateOf<String?>(null) }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -197,30 +198,47 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             }
         }
         Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = Color(0xFF173344), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(42.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(23.dp))
-                    }
-                }
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("پایش زنده در پس‌زمینه", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (monitorEnabled) "هر ۲ دقیقه سه مقصد بررسی می‌شوند؛ IP عمومی برای آن سرویس‌ها قابل مشاهده است" else "ثبت قطعی‌ها و بررسی دوره‌ای کیفیت در پس‌زمینه", color = Muted, fontSize = 9.sp)
-                    if (monitorMessage != null) Text(monitorMessage!!, color = Warning, fontSize = 9.sp)
-                }
-                Switch(
-                    checked = monitorEnabled,
-                    onCheckedChange = { enabled ->
-                        if (enabled) activateMonitor()
-                        else {
-                            context.stopService(Intent(context, NetworkMonitoringService::class.java))
-                            monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, false).apply()
-                            monitorEnabled = false
-                            monitorMessage = null
+            Column(Modifier.padding(15.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Color(0xFF173344), shape = RoundedCornerShape(13.dp), modifier = Modifier.size(42.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(23.dp))
                         }
                     }
-                )
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("پایش زنده در پس‌زمینه", color = TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (monitorEnabled) "هر ۲ دقیقه سه مقصد بررسی می‌شوند؛ IP عمومی برای آن سرویس‌ها قابل مشاهده است" else "ثبت قطعی‌ها و بررسی دوره‌ای کیفیت در پس‌زمینه", color = Muted, fontSize = 9.sp)
+                        if (monitorMessage != null) Text(monitorMessage!!, color = Warning, fontSize = 9.sp)
+                    }
+                    Switch(
+                        checked = monitorEnabled,
+                        onCheckedChange = { enabled ->
+                            if (enabled) activateMonitor()
+                            else {
+                                context.stopService(Intent(context, NetworkMonitoringService::class.java))
+                                monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ENABLED, false).apply()
+                                monitorEnabled = false
+                                monitorMessage = null
+                            }
+                        }
+                    )
+                }
+                HorizontalDivider(color = Color(0xFF29394E), modifier = Modifier.padding(vertical = 10.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("اعلان رخدادهای شبکه", color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (alertsEnabled) "اعلان قطع اتصال، بازگشت اینترنت و افت کیفیت فعال است" else "فقط اعلان دائمی پایش نمایش داده می‌شود", color = Muted, fontSize = 9.sp)
+                    }
+                    Switch(
+                        checked = alertsEnabled,
+                        enabled = monitorEnabled,
+                        onCheckedChange = { enabled ->
+                            alertsEnabled = enabled
+                            monitorPrefs.edit().putBoolean(NetworkMonitoringService.KEY_ALERTS_ENABLED, enabled).apply()
+                        }
+                    )
+                }
             }
         }
         Spacer(Modifier.height(14.dp))
