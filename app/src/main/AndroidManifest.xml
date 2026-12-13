@@ -9,8 +9,8 @@
         android:allowBackup="false"
         android:label="NETRADAR"
         android:supportsRtl="true"
-        android:icon="@drawable/ic_netradar"
-        android:roundIcon="@drawable/ic_netradar"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.NETRADAR.Splash">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
