@@ -1,8 +1,8 @@
 package com.netradar.app.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -46,7 +46,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
         loadingOutages = false
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 20.dp)) {
         Text("NETWORK OPERATIONS", color = Cyan, fontSize = 10.sp, letterSpacing = 2.sp)
         Text("مرکز وضعیت شبکه", color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
@@ -141,9 +141,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
         if (events.isEmpty()) {
             Text("هنوز رخداد تغییری ثبت نشده است.", color = Muted, fontSize = 11.sp)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-                items(events, key = { it.id }) { EventCard(it) }
-            }
+            events.forEach { EventCard(it) }
         }
     }
 }
