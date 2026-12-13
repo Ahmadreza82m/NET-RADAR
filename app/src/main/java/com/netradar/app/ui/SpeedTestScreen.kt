@@ -136,7 +136,7 @@ fun SpeedTestScreen() {
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("سرور اندازه‌گیری: ${result?.serverLocation ?: "—"}", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth())
+        Text("سرور اندازه‌گیری: ${result?.serverLocation ?: "—"}${result?.serverHost?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""}", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth())
         if (result?.uploadMetricSource == "client-estimate") {
             Text("توجه: سرور آمار نهایی آپلود را نفرستاد؛ عدد آپلود از سمت دستگاه تخمین زده شده است.", color = Warning, fontSize = 9.sp)
         }
