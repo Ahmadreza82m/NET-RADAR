@@ -26,7 +26,7 @@ import com.netradar.app.data.NetworkSnapshot
 import com.netradar.app.ui.theme.*
 
 private enum class Destination(val title: String) {
-    HOME("نمای کلی"), TEST("تست سرعت"), EVENTS("اختلالات"), HISTORY("عملکرد")
+    HOME("نمای کلی"), TEST("تست سرعت"), EVENTS("اختلالات"), HISTORY("عملکرد"), SETTINGS("تنظیمات")
 }
 
 @Composable
@@ -40,7 +40,8 @@ fun NetradarApp(network: NetworkSnapshot) {
                     Destination.HOME to Icons.Rounded.Radar,
                     Destination.TEST to Icons.Rounded.Speed,
                     Destination.EVENTS to Icons.Rounded.Public,
-                    Destination.HISTORY to Icons.Rounded.Timeline
+                    Destination.HISTORY to Icons.Rounded.Timeline,
+                    Destination.SETTINGS to Icons.Rounded.Settings
                 )
                 items.forEach { (destination, icon) ->
                     NavigationBarItem(
@@ -60,17 +61,18 @@ fun NetradarApp(network: NetworkSnapshot) {
     ) { padding ->
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1A2C), Ink))).padding(padding)) {
             when (selected) {
-                Destination.HOME -> Dashboard(network) { selected = Destination.TEST }
+                Destination.HOME -> Dashboard(network, onOpenTest = { selected = Destination.TEST }, onOpenSettings = { selected = Destination.SETTINGS })
                 Destination.TEST -> SpeedTestScreen()
                 Destination.EVENTS -> NetworkCenterScreen(network)
                 Destination.HISTORY -> HistoryScreen()
+                Destination.SETTINGS -> SettingsScreen()
             }
         }
     }
 }
 
 @Composable
-private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit) {
+private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
     var latest by remember { mutableStateOf<SpeedTestResult?>(null) }
     LaunchedEffect(Unit) { latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } } }
@@ -95,6 +97,9 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit) {
                     Spacer(Modifier.width(7.dp))
                     Text(if (network.validated) "آنلاین" else if (network.connected) "محدود" else "آفلاین", color = TextPrimary, fontSize = 11.sp)
                 }
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Rounded.Settings, contentDescription = "تنظیمات", tint = Muted)
             }
         }
         Spacer(Modifier.height(24.dp))
