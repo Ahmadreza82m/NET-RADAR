@@ -13,11 +13,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val monitor = NetworkMonitor(applicationContext)
+        networkMonitor = monitor
         setContent {
             NetradarTheme {
                 val network by monitor.state.collectAsState()
                 NetradarApp(network = network)
             }
         }
+    }
+
+    private var networkMonitor: NetworkMonitor? = null
+
+    override fun onDestroy() {
+        networkMonitor?.close()
+        networkMonitor = null
+        super.onDestroy()
     }
 }
