@@ -32,6 +32,7 @@ class NetworkMonitoringService : Service() {
     private var qualityJob: kotlinx.coroutines.Job? = null
     @Volatile private var qualityWarning = false
     private val channelId = "netradar_live_monitor"
+    private val alertChannelId = "netradar_event_alerts"
     private val notificationId = 4107
 
     override fun onCreate() {
@@ -53,7 +54,20 @@ class NetworkMonitoringService : Service() {
         val monitor = (application as NetradarApplication).networkMonitor
         monitorJob?.cancel()
         monitorJob = serviceScope.launch {
-            monitor.state.collect { updateNotification(it) }
+            var previous: NetworkSnapshot? = null
+            monitor.state.collect { current ->
+                updateNotification(current)
+                val old = previous
+                if (old != null) {
+                    when {
+                        old.connected && !current.connected -> sendEventAlert("اتصال شبکه قطع شد", "دستگاه دیگر به شبکه متصل نیست.")
+                        old.validated && !current.validated -> sendEventAlert("دسترسی اینترنت از دست رفت", "شبکه متصل است، اما اینترنت دیگر تأیید نمی‌شود.")
+                        !old.validated && current.validated -> sendEventAlert("اینترنت دوباره برقرار شد", "اتصال اینترنت توسط اندروید تأیید شد.")
+                        old.kind != current.kind -> sendEventAlert("نوع اتصال تغییر کرد", "اتصال دستگاه اکنون از نوع ${current.label} است.")
+                    }
+                }
+                previous = current
+            }
         }
         qualityJob?.cancel()
         qualityJob = serviceScope.launch {
@@ -68,6 +82,10 @@ class NetworkMonitoringService : Service() {
                         if (previousDegraded == null || previousDegraded != degraded) {
                             if (previousDegraded != null || degraded) {
                                 val type = if (degraded) NetworkEventType.QUALITY_DEGRADED else NetworkEventType.QUALITY_RECOVERED
+                                if (previousDegraded != null) {
+                                    if (degraded) sendEventAlert("افت کیفیت اینترنت تشخیص داده شد", "پاسخ مقصدهای آزمایشی کند یا ناموفق شده است.")
+                                    else sendEventAlert("کیفیت اینترنت بهبود یافت", "پاسخ مقصدهای آزمایشی به محدوده عادی برگشت.")
+                                }
                                 val detail = if (degraded) {
                                     "پایش دوره‌ای افت کیفیت را تشخیص داد: ${assessment.reachableCount} از ${assessment.reachableCount + assessment.failedCount} مقصد پاسخ دادند؛ میانه زمان پاسخ ${assessment.medianLatencyMs}ms."
                                 } else {
@@ -135,15 +153,42 @@ class NetworkMonitoringService : Service() {
             .build()
     }
 
+    private fun sendEventAlert(title: String, message: String) {
+        val enabled = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ALERTS_ENABLED, true)
+        if (!enabled) return
+        val openIntent = PendingIntent.getActivity(
+            this, 1, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this, alertChannelId)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("NETRADAR • $title")
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setContentIntent(openIntent)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        getSystemService(NotificationManager::class.java).notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
+    }
+
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(
-                channelId, "پایش زنده شبکه", NotificationManager.IMPORTANCE_LOW
+            val manager = getSystemService(NotificationManager::class.java)
+            val statusChannel = NotificationChannel(
+                channelId, "وضعیت پایش زنده", NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "اعلان وضعیت اتصال و بررسی دوره‌ای کیفیت شبکه"
+                description = "اعلان دائمی وضعیت اتصال و بررسی دوره‌ای کیفیت شبکه"
                 setShowBadge(false)
             }
-            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            val alertsChannel = NotificationChannel(
+                alertChannelId, "هشدارهای شبکه", NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "هشدار قطع و وصل اینترنت و افت یا بازیابی کیفیت"
+                setShowBadge(true)
+            }
+            manager.createNotificationChannel(statusChannel)
+            manager.createNotificationChannel(alertsChannel)
         }
     }
 
@@ -151,5 +196,6 @@ class NetworkMonitoringService : Service() {
         const val ACTION_STOP = "com.netradar.app.action.STOP_MONITOR"
         const val PREFS = "netradar_monitor"
         const val KEY_ENABLED = "monitor_enabled"
+        const val KEY_ALERTS_ENABLED = "monitor_alerts_enabled"
     }
 }
