@@ -60,6 +60,7 @@ class NetworkMonitoringService : Service() {
                 val old = previous
                 if (old != null) {
                     when {
+                        !old.connected && current.connected -> sendEventAlert("اتصال شبکه برقرار شد", "دستگاه دوباره به یک شبکه متصل شد.")
                         old.connected && !current.connected -> sendEventAlert("اتصال شبکه قطع شد", "دستگاه دیگر به شبکه متصل نیست.")
                         old.validated && !current.validated -> sendEventAlert("دسترسی اینترنت از دست رفت", "شبکه متصل است، اما اینترنت دیگر تأیید نمی‌شود.")
                         !old.validated && current.validated -> sendEventAlert("اینترنت دوباره برقرار شد", "اتصال اینترنت توسط اندروید تأیید شد.")
