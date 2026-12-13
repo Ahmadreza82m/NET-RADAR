@@ -13,6 +13,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.netradar.app.NetworkMonitoringService
@@ -36,6 +39,7 @@ import java.util.Locale
 @Composable
 fun NetworkCenterScreen(network: NetworkSnapshot) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val monitorPrefs = remember { context.getSharedPreferences(NetworkMonitoringService.PREFS, 0) }
     var monitorEnabled by remember { mutableStateOf(monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)) }
@@ -71,6 +75,16 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     val publicEventCount = (outageFeed as? OutageFeedState.Loaded)?.events?.size ?: 0
     val operatorAlertCount = (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.alerts?.count { it.level != "normal" } ?: 0
     val totalPublicSignals = publicEventCount + operatorAlertCount
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                monitorEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     fun loadEvents() {
         scope.launch { events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } } }
