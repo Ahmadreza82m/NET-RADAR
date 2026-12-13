@@ -60,7 +60,7 @@ class NetworkMonitoringService : Service() {
             while (isActive) {
                 val snapshot = monitor.state.value
                 if (snapshot.validated) {
-                    val results = runCatching { NetworkDiagnostics().run() }.getOrNull()
+                    val results = try { NetworkDiagnostics().run() } catch (_: Exception) { null }
                     if (!results.isNullOrEmpty()) {
                         val reachable = results.count { it.state != ProbeState.UNREACHABLE }
                         val failed = results.size - reachable
