@@ -14,7 +14,7 @@ data class PublicOutageEvent(
     val startedAt: Long,
     val durationSeconds: Long,
     val score: Double,
-    val isOngoing: Boolean
+    val isOngoing: Boolean?
 )
 
 data class PublicNetworkAlert(
@@ -151,9 +151,9 @@ class IodaOutageRepository(
                     val start = item.optLong("from", item.optLong("start", 0L))
                     val untilTime = item.optLong("until", 0L)
                     val nowSeconds = System.currentTimeMillis() / 1000L
-                    val isOngoing = untilTime <= 0L || untilTime > nowSeconds
-                    val effectiveEnd = if (isOngoing) nowSeconds else untilTime
-                    val duration = if (start > 0L) (effectiveEnd - start).coerceAtLeast(0L) else 0L
+                    val isOngoing = if (untilTime > 0L) untilTime > nowSeconds else null
+                    val effectiveEnd = if (isOngoing == true) nowSeconds else untilTime
+                    val duration = if (start > 0L && untilTime > 0L) (effectiveEnd - start).coerceAtLeast(0L) else 0L
                     add(PublicOutageEvent(
                         source = item.optString("datasource", "IODA"),
                         countryCode = entityCode,
