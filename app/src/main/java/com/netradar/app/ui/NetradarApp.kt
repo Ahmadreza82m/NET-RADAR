@@ -1,6 +1,7 @@
 package com.netradar.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,7 +60,7 @@ fun NetradarApp(network: NetworkSnapshot) {
     ) { padding ->
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1A2C), Ink))).padding(padding)) {
             when (selected) {
-                Destination.HOME -> Dashboard(network)
+                Destination.HOME -> Dashboard(network) { selected = Destination.TEST }
                 Destination.TEST -> SpeedTestScreen()
                 Destination.EVENTS -> NetworkCenterScreen(network)
                 Destination.HISTORY -> HistoryScreen()
@@ -69,7 +70,7 @@ fun NetradarApp(network: NetworkSnapshot) {
 }
 
 @Composable
-private fun Dashboard(network: NetworkSnapshot) {
+private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit) {
     val context = LocalContext.current
     var latest by remember { mutableStateOf<SpeedTestResult?>(null) }
     LaunchedEffect(Unit) { latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } } }
@@ -124,22 +125,22 @@ private fun Dashboard(network: NetworkSnapshot) {
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickMetric("تأخیر", latest?.pingMs?.let { "%.0f".format(it) } ?: "—", "ms", Icons.Rounded.NetworkPing, Modifier.weight(1f))
-            QuickMetric("نوسان", latest?.jitterMs?.let { "%.1f".format(it) } ?: "—", "ms", Icons.Rounded.Waves, Modifier.weight(1f))
+            QuickMetric("تأخیر", latest?.pingMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Icons.Rounded.NetworkPing, Modifier.weight(1f))
+            QuickMetric("نوسان", latest?.jitterMs?.takeIf { it > 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Icons.Rounded.Waves, Modifier.weight(1f))
         }
         Spacer(Modifier.height(22.dp))
-        Surface(color = Color(0xFF112B3A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+        Surface(color = Color(0xFF112B3A), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().clickable { onOpenTest() }) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Insights, null, tint = Cyan, modifier = Modifier.size(25.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("تحلیل هوشمند شبکه", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                    Text("برای تحلیل دقیق، یک تست سرعت اجرا کنید.", color = Muted, fontSize = 11.sp)
+                    Text("شروع بررسی شبکه", color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text("تست سرعت و کیفیت اتصال را اجرا کنید.", color = Muted, fontSize = 11.sp)
                 }
                 Icon(Icons.Rounded.ArrowForward, null, tint = Cyan)
             }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(20.dp))
         Text(if (latest == null) "هنوز تستی ثبت نشده است" else "آخرین نتیجه ذخیره‌شده نمایش داده می‌شود", color = Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
     }
 }
