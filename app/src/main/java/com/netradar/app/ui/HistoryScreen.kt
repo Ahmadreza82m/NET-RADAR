@@ -63,7 +63,7 @@ private fun HistoryCard(item: SpeedTestResult) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 HistoryValue("دانلود", item.downloadMbps, "Mbps")
                 HistoryValue("آپلود", item.uploadMbps, "Mbps")
-                HistoryValue("پینگ", item.pingMs, "ms")
+                HistoryValue("RTT پایه", item.pingMs, "ms")
                 HistoryValue("جیتر", item.jitterMs, "ms")
             }
             Spacer(Modifier.height(12.dp))
