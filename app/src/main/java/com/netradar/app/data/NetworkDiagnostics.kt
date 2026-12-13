@@ -44,6 +44,7 @@ class NetworkDiagnostics {
             stream?.use { input -> input.read(ByteArray(256)) }
             val latency = (System.nanoTime() - start) / 1_000_000
             when {
+                code !in 100..599 -> ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, "پاسخ HTTP معتبر دریافت نشد")
                 code in 500..599 -> ProbeResult(name, endpoint, ProbeState.SERVICE_ERROR, latency, "سرور پاسخ خطا داد؛ HTTP $code")
                 latency >= 1_500 -> ProbeResult(name, endpoint, ProbeState.SLOW, latency, "پاسخ کند؛ HTTP $code")
                 else -> ProbeResult(name, endpoint, ProbeState.REACHABLE, latency, "پاسخ HTTP $code")
