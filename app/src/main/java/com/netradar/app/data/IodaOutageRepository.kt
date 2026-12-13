@@ -69,6 +69,10 @@ class IodaOutageRepository(
             val data = when {
                 trimmed.startsWith("[") -> JSONArray(trimmed)
                 root.opt("data") is JSONArray -> root.getJSONArray("data")
+                root.opt("data") is JSONObject -> {
+                    val nested = root.getJSONObject("data")
+                    nested.optJSONArray("alerts") ?: nested.optJSONArray("results") ?: JSONArray()
+                }
                 root.opt("alerts") is JSONArray -> root.getJSONArray("alerts")
                 else -> JSONArray()
             }
