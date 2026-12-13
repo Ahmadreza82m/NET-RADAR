@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.netradar.app.data.NetworkMonitor
 import com.netradar.app.ui.NetradarApp
 import com.netradar.app.ui.theme.NetradarTheme
