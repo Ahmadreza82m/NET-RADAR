@@ -1,0 +1,62 @@
+# NETRADAR QA checklist
+
+This checklist is the acceptance plan for the first installable release. Items are not marked as passed until they are executed on a device or by an automated test.
+
+## Automated unit tests
+
+- [ ] Network quality classifier: healthy, slow, failed, even-sized and empty sample sets.
+- [ ] Speed result calculations: loaded latency and bufferbloat deltas.
+- [ ] Database migration from every supported schema version.
+- [ ] History retention limits.
+
+## Device and UI
+
+Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
+
+- [ ] Fresh install and first launch.
+- [ ] Adaptive launcher icon, splash screen, RTL layout and system-bar insets.
+- [ ] Five-tab navigation and animated transitions.
+- [ ] Dashboard on Wi-Fi, mobile data, captive portal and offline states.
+- [ ] Small-screen text wrapping and scrolling on every page.
+- [ ] Speed-test gauge, live chart, result cards and history trend chart.
+
+## Speed test
+
+- [ ] M-Lab Locate API success and failure states.
+- [ ] Explicit privacy consent before first NDT7 test.
+- [ ] Download and upload measurements and selected server metadata.
+- [ ] Upload server-side AppInfo metric; client estimate fallback clearly labeled.
+- [ ] RTT, jitter, loaded latency, retransmission ratio and within-test variation.
+- [ ] Download/upload payload volume and 250 MB per-direction cap.
+- [ ] Cancel during locate, download and upload without leaving sockets or jobs active.
+- [ ] No false zero values when measurements are unavailable.
+- [ ] Results saved once and shown in dashboard/history.
+
+## Network and outage center
+
+- [ ] Connectivity changes: Wi-Fi, mobile data, airplane mode and offline.
+- [ ] Three-destination diagnostics with reachable, slow and unreachable outcomes.
+- [ ] IODA country event and ASN alert success, empty and failure states.
+- [ ] Regional map remains available offline and labels incomplete public data honestly.
+- [ ] Local diagnosis does not claim a nationwide outage from one device's probes.
+- [ ] Event timeline records transitions and respects the retention limit.
+
+## Background monitoring and privacy
+
+- [ ] Notification permission granted and denied.
+- [ ] Start/stop monitoring from the app and notification action.
+- [ ] Foreground notification remains accurate through network changes.
+- [ ] Two-minute quality checks record only state transitions.
+- [ ] Monitoring stops cleanly and does not restart after explicit stop.
+- [ ] M-Lab consent can be revoked.
+- [ ] Clear speed history and network events.
+- [ ] External services and public-IP visibility are disclosed.
+
+## Release gate
+
+- [ ] Gradle build succeeds from a clean checkout.
+- [ ] Unit tests pass.
+- [ ] APK installs and launches on the target device.
+- [ ] No crash during the acceptance scenarios above.
+- [ ] Final APK checksum and version recorded.
+- [ ] Only after these checks: add the GitHub Actions release workflow.
