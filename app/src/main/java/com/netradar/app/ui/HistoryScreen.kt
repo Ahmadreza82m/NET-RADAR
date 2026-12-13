@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.netradar.app.data.SpeedTestHistoryStore
 import com.netradar.app.data.SpeedTestResult
 import com.netradar.app.ui.theme.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -37,6 +38,8 @@ fun HistoryScreen() {
     LaunchedEffect(Unit) {
         try {
             items = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent() } }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             loadError = e.message ?: "خواندن تاریخچه ناموفق بود."
         } finally {
