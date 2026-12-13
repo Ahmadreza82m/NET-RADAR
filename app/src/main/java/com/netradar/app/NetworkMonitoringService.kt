@@ -59,12 +59,21 @@ class NetworkMonitoringService : Service() {
                 updateNotification(current)
                 val old = previous
                 if (old != null) {
-                    when {
-                        !old.connected && current.connected -> sendEventAlert("اتصال شبکه برقرار شد", "دستگاه دوباره به یک شبکه متصل شد.")
-                        old.connected && !current.connected -> sendEventAlert("اتصال شبکه قطع شد", "دستگاه دیگر به شبکه متصل نیست.")
-                        old.validated && !current.validated -> sendEventAlert("دسترسی اینترنت از دست رفت", "شبکه متصل است، اما اینترنت دیگر تأیید نمی‌شود.")
-                        !old.validated && current.validated -> sendEventAlert("اینترنت دوباره برقرار شد", "اتصال اینترنت توسط اندروید تأیید شد.")
-                        old.kind != current.kind -> sendEventAlert("نوع اتصال تغییر کرد", "اتصال دستگاه اکنون از نوع ${current.label} است.")
+                    val transition = when {
+                        old.connected && !current.connected -> Triple(NetworkEventType.DISCONNECTED, "اتصال شبکه قطع شد", "دستگاه دیگر به شبکه متصل نیست.")
+                        !old.connected && current.connected -> Triple(NetworkEventType.CONNECTED, "اتصال شبکه برقرار شد", "دستگاه دوباره به یک شبکه متصل شد.")
+                        old.validated && !current.validated -> Triple(NetworkEventType.INTERNET_LOST, "دسترسی اینترنت از دست رفت", "شبکه متصل است، اما اینترنت دیگر تأیید نمی‌شود.")
+                        !old.validated && current.validated -> Triple(NetworkEventType.INTERNET_RESTORED, "اینترنت دوباره برقرار شد", "اتصال اینترنت توسط اندروید تأیید شد.")
+                        old.kind != current.kind -> Triple(NetworkEventType.NETWORK_CHANGED, "نوع اتصال تغییر کرد", "اتصال دستگاه اکنون از نوع ${current.label} است.")
+                        else -> null
+                    }
+                    if (transition != null) {
+                        sendEventAlert(transition.second, transition.third)
+                        withContext(Dispatchers.IO) {
+                            NetworkEventStore(this@NetworkMonitoringService).use {
+                                it.record(transition.first, current, transition.third)
+                            }
+                        }
                     }
                 }
                 previous = current
