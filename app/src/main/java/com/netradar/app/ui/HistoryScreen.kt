@@ -160,7 +160,7 @@ private fun HistoryCard(item: SpeedTestResult) {
                 HistoryValue("نوسان آپلود", item.uploadVariationPct, "%", Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
-            HistoryValue("بازارسال TCP", item.tcpRetransmissionPct, "%", Modifier.fillMaxWidth())
+            HistoryValue("بازارسال TCP دانلود", item.tcpRetransmissionPct, "%", Modifier.fillMaxWidth())
         }
     }
 }
