@@ -15,6 +15,7 @@ import com.netradar.app.data.NetworkEventStore
 import com.netradar.app.data.NetworkEventType
 import com.netradar.app.data.NetworkSnapshot
 import com.netradar.app.data.NetworkQualityAnalyzer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,7 +61,7 @@ class NetworkMonitoringService : Service() {
             while (isActive) {
                 val snapshot = monitor.state.value
                 if (snapshot.validated) {
-                    val results = try { NetworkDiagnostics().run() } catch (_: Exception) { null }
+                    val results = try { NetworkDiagnostics().run() } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
                     val assessment = results?.let { NetworkQualityAnalyzer.assess(it) }
                     if (assessment != null) {
                         val degraded = assessment.degraded
