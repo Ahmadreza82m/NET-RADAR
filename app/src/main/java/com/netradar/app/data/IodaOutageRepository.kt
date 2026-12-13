@@ -1,5 +1,6 @@
 package com.netradar.app.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -99,6 +100,8 @@ class IodaOutageRepository(
                 }
             }.sortedByDescending { it.occurredAt }
             NetworkAlertFeedState.Loaded(alerts, System.currentTimeMillis())
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             NetworkAlertFeedState.Failed(e.message ?: "دریافت هشدارهای شبکه ناموفق بود.")
         } finally {
@@ -166,6 +169,8 @@ class IodaOutageRepository(
                 }
             }.sortedByDescending { it.startedAt }
             OutageFeedState.Loaded(events, System.currentTimeMillis())
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             OutageFeedState.Failed(e.message ?: "دریافت اطلاعات IODA ناموفق بود.")
         } finally {
