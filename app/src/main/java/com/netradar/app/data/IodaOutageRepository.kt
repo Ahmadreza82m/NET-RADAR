@@ -59,6 +59,17 @@ internal fun extractIodaRows(body: String, collectionKeys: List<String>): JSONAr
     throw IllegalStateException("ساختار پاسخ با قالب شناخته‌شده IODA مطابقت ندارد.")
 }
 
+
+internal fun calculateAlertDropPercent(currentValue: Double, baselineValue: Double): Int? {
+    if (!currentValue.isFinite() || !baselineValue.isFinite() || baselineValue <= 0.0 || currentValue >= baselineValue) {
+        return null
+    }
+    return (((baselineValue - currentValue) / baselineValue) * 100.0)
+        .takeIf { it.isFinite() }
+        ?.coerceIn(0.0, 100.0)
+        ?.toInt()
+}
+
 internal fun parseIodaOutageEvent(
     item: JSONObject,
     countryCode: String,
