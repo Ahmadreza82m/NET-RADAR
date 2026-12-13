@@ -114,15 +114,15 @@ fun SpeedTestScreen() {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ResultTile("آپلود", result?.uploadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Modifier.weight(1f))
-            ResultTile("پینگ", result?.pingMs?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
-            ResultTile("جیتر", result?.jitterMs?.let { "%.1f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("RTT پایه", result?.pingMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("جیتر", result?.jitterMs?.takeIf { it > 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Modifier.weight(1f))
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("تأخیر هنگام بارگذاری", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             val delta = maxOf(result?.downloadBufferbloatMs ?: 0.0, result?.uploadBufferbloatMs ?: 0.0)
             val grade = when {
-                result == null -> "—"
+                result == null || result.pingMs <= 0.0 -> "—"
                 delta < 15 -> "خوب"
                 delta < 40 -> "متوسط"
                 delta < 100 -> "بالا"
@@ -132,11 +132,11 @@ fun SpeedTestScreen() {
         }
         Spacer(Modifier.height(9.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ResultTile("تأخیر دانلود", result?.downloadLatencyMs?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
-            ResultTile("تأخیر آپلود", result?.uploadLatencyMs?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("تأخیر دانلود", result?.downloadLatencyMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("تأخیر آپلود", result?.uploadLatencyMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
-        Text("افزایش تأخیر نسبت به حالت بیکار: دانلود +${result?.downloadBufferbloatMs?.let { "%.0f".format(it) } ?: "—"} ms  •  آپلود +${result?.uploadBufferbloatMs?.let { "%.0f".format(it) } ?: "—"} ms", color = Muted, fontSize = 10.sp)
+        Text("افزایش تأخیر نسبت به RTT پایه: دانلود +${result?.takeIf { it.pingMs > 0.0 }?.downloadBufferbloatMs?.let { "%.0f".format(it) } ?: "—"} ms  •  آپلود +${result?.takeIf { it.pingMs > 0.0 }?.uploadBufferbloatMs?.let { "%.0f".format(it) } ?: "—"} ms", color = Muted, fontSize = 10.sp)
         Spacer(Modifier.height(16.dp))
         Surface(color = Color(0xFF12283A), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
