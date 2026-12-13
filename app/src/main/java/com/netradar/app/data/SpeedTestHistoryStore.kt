@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netradar_history.db", null, 1) {
+class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netradar_history.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE speed_tests (
@@ -14,12 +14,19 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
                 download_mbps REAL NOT NULL,
                 upload_mbps REAL NOT NULL,
                 ping_ms REAL NOT NULL,
-                jitter_ms REAL NOT NULL
+                jitter_ms REAL NOT NULL,
+                download_latency_ms REAL NOT NULL DEFAULT 0,
+                upload_latency_ms REAL NOT NULL DEFAULT 0
             )
         """.trimIndent())
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE speed_tests ADD COLUMN download_latency_ms REAL NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE speed_tests ADD COLUMN upload_latency_ms REAL NOT NULL DEFAULT 0")
+        }
+    }
 
     fun save(result: SpeedTestResult) {
         val values = ContentValues().apply {
@@ -28,6 +35,8 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
             put("upload_mbps", result.uploadMbps)
             put("ping_ms", result.pingMs)
             put("jitter_ms", result.jitterMs)
+            put("download_latency_ms", result.downloadLatencyMs)
+            put("upload_latency_ms", result.uploadLatencyMs)
         }
         writableDatabase.insertOrThrow("speed_tests", null, values)
     }
@@ -36,7 +45,7 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
         val items = mutableListOf<SpeedTestResult>()
         readableDatabase.query(
             "speed_tests",
-            arrayOf("tested_at", "download_mbps", "upload_mbps", "ping_ms", "jitter_ms"),
+            arrayOf("tested_at", "download_mbps", "upload_mbps", "ping_ms", "jitter_ms", "download_latency_ms", "upload_latency_ms"),
             null, null, null, null, "tested_at DESC", limit.toString()
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -45,7 +54,9 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
                     uploadMbps = cursor.getDouble(2),
                     pingMs = cursor.getDouble(3),
                     jitterMs = cursor.getDouble(4),
-                    testedAt = cursor.getLong(0)
+                    testedAt = cursor.getLong(0),
+                    downloadLatencyMs = cursor.getDouble(5),
+                    uploadLatencyMs = cursor.getDouble(6)
                 )
             }
         }
