@@ -41,6 +41,9 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         // cannot release the semaphore belonging to a newer run.
         val released = AtomicBoolean(false)
         activeRunRelease.set(released)
+        downloader = null
+        uploader = null
+        locateCall = null
         val runExecutor = Executors.newSingleThreadExecutor()
         executor = runExecutor
         val transferLock = Semaphore(1)
@@ -60,6 +63,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         try {
             locate.enqueue(object : Callback {
             override fun onFailure(call: Call, error: IOException) {
+                if (released.get()) return
                 try {
                     onFinished(null, error, testType)
                 } finally {
@@ -70,6 +74,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
 
             override fun onResponse(call: Call, response: Response) {
                 try {
+                    if (released.get()) return
                     if (response.code == 204) error("M-Lab reports that no test server is currently available.")
                     if (!response.isSuccessful) error("M-Lab Locate returned HTTP ${response.code}")
                     val json = response.body?.string() ?: error("M-Lab Locate returned an empty response.")
