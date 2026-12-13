@@ -175,7 +175,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 HorizontalDivider(color = Color(0xFF29394E))
                 Spacer(Modifier.height(13.dp))
                 Text("آزمایش دسترسی به چند مقصد مستقل", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("این بررسی فقط مسیر اینترنت همین گوشی را می‌سنجد؛ گزارش قطعی سراسری یا وضعیت اپراتورها نیست.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
+                Text("این بررسی فقط مسیر اینترنت همین گوشی را می‌سنجد؛ گزارش قطعی سراسری یا وضعیت اپراتورها نیست. برای سنجش، درخواست HTTPS به Cloudflare، Google و Quad9 ارسال می‌شود و IP عمومی دستگاه برای این سرویس‌ها قابل مشاهده است.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = {
                     checking = true; error = null
