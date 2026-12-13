@@ -158,7 +158,7 @@ private fun SettingsAction(
                 Text(title, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, color = Muted, fontSize = 9.sp, lineHeight = 13.sp)
             }
-            Icon(Icons.Rounded.ChevronRight, null, tint = Muted, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.ChevronLeft, null, tint = Muted, modifier = Modifier.size(18.dp))
         }
     }
 }
