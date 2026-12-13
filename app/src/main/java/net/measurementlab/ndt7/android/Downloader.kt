@@ -16,6 +16,7 @@ import okio.ByteString
 import java.lang.Error
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Semaphore
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class Downloader(
     private val callbacks: CallbackRegistry,
@@ -26,7 +27,9 @@ internal class Downloader(
     private var previous = 0L
     private var numBytes = 0.0
     private val gson = Gson()
-    private var socket: WebSocket? = null
+    @Volatile private var socket: WebSocket? = null
+    private val finished = AtomicBoolean(false)
+    private val lockReleased = AtomicBoolean(false)
 
     override fun onOpen(webSocket: WebSocket, response: Response) {
         startTime = currentTimeInMicroseconds()
@@ -45,15 +48,12 @@ internal class Downloader(
     }
 
     override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-        val result = generateResponse(startTime, numBytes, NDTTest.TestType.DOWNLOAD)
-        callbacks.onFinishedCbk(result, if (code == 1000) null else Error(reason), NDTTest.TestType.DOWNLOAD)
-        releaseResources()
+        finish(if (code == 1000) null else Error(reason))
         webSocket.close(1000, null)
     }
 
     override fun onFailure(webSocket: WebSocket, error: Throwable, response: Response?) {
-        callbacks.onFinishedCbk(generateResponse(startTime, numBytes, NDTTest.TestType.DOWNLOAD), error, NDTTest.TestType.DOWNLOAD)
-        releaseResources()
+        finish(error)
     }
 
     fun beginDownload(url: String, client: OkHttpClient?) {
@@ -62,7 +62,20 @@ internal class Downloader(
 
     fun cancel() {
         socket?.cancel()
-        releaseResources()
+        finish(java.util.concurrent.CancellationException("NDT7 download cancelled."))
+    }
+
+    private fun finish(error: Throwable?) {
+        if (!finished.compareAndSet(false, true)) return
+        try {
+            callbacks.onFinishedCbk(
+                generateResponse(startTime, numBytes, NDTTest.TestType.DOWNLOAD),
+                error,
+                NDTTest.TestType.DOWNLOAD
+            )
+        } finally {
+            releaseResources()
+        }
     }
 
     private fun updateProgress() {
@@ -74,7 +87,7 @@ internal class Downloader(
     }
 
     private fun releaseResources() {
-        runCatching { speedtestLock.release() }
+        if (lockReleased.compareAndSet(false, true)) runCatching { speedtestLock.release() }
         executor.shutdown()
     }
 }
