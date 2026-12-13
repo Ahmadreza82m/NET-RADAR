@@ -186,7 +186,7 @@ fun SpeedTestScreen() {
             ResultTile("تأخیر آپلود", result?.uploadLatencyMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
         }
         Spacer(Modifier.height(8.dp))
-        Text("افزایش تأخیر نسبت به RTT پایه: دانلود +${result?.takeIf { it.pingMs > 0.0 }?.downloadBufferbloatMs?.let { "%.0f".format(it) } ?: "—"} ms  •  آپلود +${result?.takeIf { it.pingMs > 0.0 }?.uploadBufferbloatMs?.let { "%.0f".format(it) } ?: "—"} ms", color = Muted, fontSize = 10.sp)
+        Text("افزایش تأخیر نسبت به RTT پایه: دانلود +${result?.takeIf { it.pingMs > 0.0 }?.downloadBufferbloatMs?.takeIf { it >= 0.0 }?.let { "%.0f".format(it) } ?: "—"} ms  •  آپلود +${result?.takeIf { it.pingMs > 0.0 }?.uploadBufferbloatMs?.takeIf { it >= 0.0 }?.let { "%.0f".format(it) } ?: "—"} ms", color = Muted, fontSize = 10.sp)
         Spacer(Modifier.height(10.dp))
         ResultTile("بازارسال TCP دانلود", result?.tcpRetransmissionPct?.takeIf { it >= 0.0 }?.let { "%.2f".format(it) } ?: "—", "%", Modifier.fillMaxWidth())
         Text("این نسبت از آمار TCP سرور محاسبه می‌شود و معادل اندازه‌گیری مستقیم Packet Loss نیست.", color = Muted, fontSize = 9.sp)
