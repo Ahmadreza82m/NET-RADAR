@@ -44,10 +44,21 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         val runExecutor = Executors.newSingleThreadExecutor()
         executor = runExecutor
         val transferLock = Semaphore(1)
-        val locate = getHostname()
+        val locate = try {
+            getHostname()
+        } catch (e: Exception) {
+            try {
+                onFinished(null, e, testType)
+            } finally {
+                runExecutor.shutdownNow()
+                releaseRunLock(released)
+            }
+            return
+        }
         locateCall = locate
 
-        locate.enqueue(object : Callback {
+        try {
+            locate.enqueue(object : Callback {
             override fun onFailure(call: Call, error: IOException) {
                 try {
                     onFinished(null, error, testType)
@@ -79,7 +90,15 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
                     response.close()
                 }
             }
-        })
+            })
+        } catch (e: Exception) {
+            try {
+                onFinished(null, e, testType)
+            } finally {
+                runExecutor.shutdownNow()
+                releaseRunLock(released)
+            }
+        }
     }
 
     fun stopTest() {
