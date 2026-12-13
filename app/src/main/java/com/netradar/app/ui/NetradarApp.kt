@@ -94,16 +94,19 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Surface(color = PanelRaised, shape = RoundedCornerShape(14.dp), modifier = Modifier.size(42.dp)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(25.dp))
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                Column {
-                    Text("NETRADAR", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                    Text("NETWORK INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+                Column(Modifier.weight(1f)) {
+                    Text("NETRADAR", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp, maxLines = 1)
+                    Text("NETWORK INTELLIGENCE", color = Muted, fontSize = 8.sp, letterSpacing = 1.4.sp, maxLines = 1)
                 }
             }
             val connectionColor = if (network.validated) Good else if (network.connected) Warning else Danger
@@ -142,7 +145,7 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Metric("نوع شبکه", network.label)
                     Metric("وضعیت اینترنت", if (network.validated) "تأییدشده" else "نامشخص")
-                    Metric("مصرف شبکه", if (network.metered) "حساب‌شده" else "نامحدود")
+                    Metric("نوع تعرفه", if (network.metered) "حساب‌شده" else "نامحدود")
                 }
             }
         }
