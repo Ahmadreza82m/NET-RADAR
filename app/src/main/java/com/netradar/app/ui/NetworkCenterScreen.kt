@@ -80,7 +80,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     var networkAlertFeed by remember { mutableStateOf<NetworkAlertFeedState?>(null) }
     var loadingOutages by remember { mutableStateOf(false) }
     val publicEventCount = (outageFeed as? OutageFeedState.Loaded)?.events?.size ?: 0
-    val operatorAlertCount = (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.alerts?.count { it.level != "normal" } ?: 0
+    val operatorAlertCount = (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.alerts?.count { it.level == "warning" || it.level == "critical" } ?: 0
     val totalPublicSignals = publicEventCount + operatorAlertCount
     val publicDataComplete = outageFeed is OutageFeedState.Loaded && networkAlertFeed is NetworkAlertFeedState.Loaded
     val publicFetchedAt = listOfNotNull((outageFeed as? OutageFeedState.Loaded)?.fetchedAt, (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.fetchedAt).maxOrNull()
@@ -312,10 +312,10 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 }
             }
             is NetworkAlertFeedState.Loaded -> {
-                val significant = feed.alerts.filter { it.level != "normal" }.take(12)
+                val significant = feed.alerts.filter { it.level == "warning" || it.level == "critical" }.take(12)
                 if (significant.isEmpty()) {
                     Surface(color = Panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text("در خروجی فعلی IODA هشدار غیرعادی برای ASNهای مرتبط با ایران ثبت نشده است. نبود هشدار به‌تنهایی سلامت همه اپراتورها را ثابت نمی‌کند.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp, modifier = Modifier.padding(12.dp))
+                        Text("در داده‌های دریافتی IODA هشدار با سطح شناخته‌شده warning یا critical برای ASNهای مرتبط با ایران دیده نشد. نبود هشدار، سلامت همه اپراتورها را ثابت نمی‌کند.", color = Muted, fontSize = 10.sp, lineHeight = 16.sp, modifier = Modifier.padding(12.dp))
                     }
                 } else {
                     significant.forEach { NetworkAlertCard(it) }
