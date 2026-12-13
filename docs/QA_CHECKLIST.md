@@ -42,6 +42,8 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] Connectivity and internet-validation transitions are persisted once in the local event timeline.
 - [ ] Three-destination diagnostics with reachable, slow and unreachable outcomes.
 - [ ] IODA country event and ASN alert success, empty and failure states.
+- [ ] IODA rejects unknown response envelopes instead of misreporting them as empty feeds.
+- [ ] IODA filters incomplete records with missing entity codes or invalid event timestamps.
 - [ ] IODA data refreshes without overlapping requests and displays partial source failures honestly.
 - [ ] Regional map remains available offline and labels incomplete public data honestly.
 - [ ] Local diagnosis does not claim a nationwide outage from one device's probes.
