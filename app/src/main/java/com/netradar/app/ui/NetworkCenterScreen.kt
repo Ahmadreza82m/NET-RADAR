@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.sp
 import com.netradar.app.data.*
 import com.netradar.app.ui.theme.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -92,6 +94,22 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     fun loadEvents() {
         scope.launch { events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } } }
     }
+
+    suspend fun refreshPublicFeeds() {
+        loadingOutages = true
+        try {
+            val ioda = IodaOutageRepository()
+            val (eventsResult, alertsResult) = coroutineScope {
+                val eventsRequest = async { ioda.fetchRecent(7) }
+                val alertsRequest = async { ioda.fetchNetworkAlerts(7) }
+                eventsRequest.await() to alertsRequest.await()
+            }
+            outageFeed = eventsResult
+            networkAlertFeed = alertsResult
+        } finally {
+            loadingOutages = false
+        }
+    }
     LaunchedEffect(Unit) {
         if (monitorEnabled) {
             val permissionOk = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -104,11 +122,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     }
     LaunchedEffect(Unit) {
         loadEvents()
-        loadingOutages = true
-        val ioda = IodaOutageRepository()
-        outageFeed = ioda.fetchRecent(7)
-        networkAlertFeed = ioda.fetchNetworkAlerts(7)
-        loadingOutages = false
+        refreshPublicFeeds()
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 20.dp)) {
@@ -235,13 +249,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 Text("منبع مستقل: IODA / Georgia Tech", color = Muted, fontSize = 9.sp)
             }
             TextButton(onClick = {
-                scope.launch {
-                    loadingOutages = true
-                    val ioda = IodaOutageRepository()
-                    outageFeed = ioda.fetchRecent(7)
-                    networkAlertFeed = ioda.fetchNetworkAlerts(7)
-                    loadingOutages = false
-                }
+                scope.launch { refreshPublicFeeds() }
             }, enabled = !loadingOutages) {
                 Icon(Icons.Rounded.Refresh, null, tint = Cyan)
                 Text("بروزرسانی", color = Cyan, fontSize = 10.sp)
