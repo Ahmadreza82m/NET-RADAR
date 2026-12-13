@@ -145,7 +145,7 @@ fun SpeedTestScreen() {
                 delta < 100 -> "بالا"
                 else -> "بسیار بالا"
             }
-            Text(grade, color = when (grade) { "خوب" -> Good; "متوسط" -> Cyan; "بالا" -> Warning; "بسیار بالا" -> Danger; else -> Muted }, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(if (grade == "—") "—" else "تخمینی • $grade", color = when (grade) { "خوب" -> Good; "متوسط" -> Cyan; "بالا" -> Warning; "بسیار بالا" -> Danger; else -> Muted }, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(9.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
