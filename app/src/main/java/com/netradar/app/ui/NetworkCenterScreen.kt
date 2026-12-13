@@ -299,15 +299,22 @@ private fun PublicOutageCard(event: PublicOutageEvent) {
     val startText = remember(event.startedAt) {
         if (event.startedAt > 0L) SimpleDateFormat("MM/dd  HH:mm", Locale.getDefault()).format(Date(event.startedAt * 1000L)) else "زمان نامشخص"
     }
+    val durationText = remember(event.durationSeconds) {
+        if (event.durationSeconds <= 0L) "مدت نامشخص" else {
+            val hours = event.durationSeconds / 3600
+            val minutes = (event.durationSeconds % 3600) / 60
+            if (hours > 0) "${hours}ساعت و ${minutes}دقیقه" else "${minutes}دقیقه"
+        }
+    }
     Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Public, null, tint = Warning, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(sourceName, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Text("رویداد ثبت‌شده در داده‌های کشوری • $startText", color = Muted, fontSize = 9.sp)
+                Text("شروع: $startText • مدت: $durationText", color = Muted, fontSize = 9.sp)
             }
-            Text(if (event.isOngoing) "بدون پایان ثبت‌شده" else "ثبت‌شده", color = Warning, fontSize = 9.sp)
+            Text("IODA", color = Warning, fontSize = 9.sp)
         }
     }
 }
