@@ -40,6 +40,17 @@ class NetworkQualityAnalyzerTest {
         assertTrue(result!!.degraded)
     }
 
+    @Test fun oneFailedAndOneSlowDestinationAreDegradedTogether() {
+        val result = NetworkQualityAnalyzer.assess(listOf(
+            probe(ProbeState.UNREACHABLE, 5_000),
+            probe(ProbeState.SLOW, 1_600),
+            probe(ProbeState.REACHABLE, 120)
+        ))
+        assertTrue(result!!.degraded)
+        assertEquals(1, result.failedCount)
+        assertEquals(1, result.slowCount)
+    }
+
     @Test fun highMedianLatencyIsDegraded() {
         val result = NetworkQualityAnalyzer.assess(listOf(
             probe(ProbeState.REACHABLE, 1_500),
