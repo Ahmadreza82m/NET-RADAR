@@ -6,6 +6,9 @@ This checklist is the acceptance plan for the first installable release. Items a
 
 - [ ] Network quality classifier: healthy, slow, failed, even-sized, empty, negative-latency and extreme-value samples.
 - [ ] Speed result calculations: loaded latency and bufferbloat deltas.
+- [ ] HTTP probe classification: reachable 2xx–4xx, server-error 5xx, invalid status codes and slow responses.
+- [ ] IODA event parser: supported envelopes, malformed/unknown schemas, clipped and invalid event intervals.
+- [ ] ASN alert percentage calculations: negative, non-finite and extreme numeric inputs.
 - [ ] Database migration from every supported schema version.
 - [ ] Android instrumentation smoke tests: dashboard, speed-test, network-center, history and settings navigation.
 - [ ] History retention limits and deterministic ordering when test timestamps match.
