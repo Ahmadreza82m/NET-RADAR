@@ -34,6 +34,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.netradar.app.ui.theme.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun SpeedTestScreen() {
@@ -47,22 +49,29 @@ fun SpeedTestScreen() {
     var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var testJob by remember { mutableStateOf<Job?>(null) }
     var showPrivacyConsent by remember { mutableStateOf(false) }
     var hasMlabConsent by remember { mutableStateOf(context.getSharedPreferences("netradar_privacy", 0).getBoolean("mlab_ndt7_consent", false)) }
 
     val runTest: () -> Unit = {
         if (!running) {
             running = true; error = null; result = null
-            scope.launch {
+            testJob = scope.launch {
                 try {
                     val completed = MlabNdt7Engine.run { stage = it }
                     withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
                     result = completed
                     stage = "اندازه‌گیری کامل شد"
+                } catch (e: CancellationException) {
+                    stage = "تست متوقف شد"
+                    throw e
                 } catch (e: Exception) {
                     error = e.message ?: "خطا در اجرای تست"
                     stage = "تست کامل نشد"
-                } finally { running = false }
+                } finally {
+                    running = false
+                    testJob = null
+                }
             }
         }
     }
@@ -114,11 +123,10 @@ fun SpeedTestScreen() {
                 Text(stage, color = if (error == null) Muted else Danger, fontSize = 12.sp)
                 Spacer(Modifier.height(18.dp))
                 Button(onClick = {
-                    if (!running) {
-                        if (hasMlabConsent) runTest() else showPrivacyConsent = true
-                    }
-                }, enabled = !running, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    Text(if (running) "در حال آزمایش…" else "شروع تست سرعت", fontWeight = FontWeight.Bold)
+                    if (running) testJob?.cancel()
+                    else if (hasMlabConsent) runTest() else showPrivacyConsent = true
+                }, enabled = true, colors = ButtonDefaults.buttonColors(containerColor = if (running) Danger else Cyan, contentColor = if (running) TextPrimary else Ink), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                    Text(if (running) "توقف تست" else "شروع تست سرعت", fontWeight = FontWeight.Bold)
                 }
                 if (error != null) {
                     Spacer(Modifier.height(10.dp))
