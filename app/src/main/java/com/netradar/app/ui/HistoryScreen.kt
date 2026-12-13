@@ -33,9 +33,15 @@ fun HistoryScreen() {
     val context = LocalContext.current
     var items by remember { mutableStateOf<List<SpeedTestResult>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        items = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent() } }
-        loaded = true
+        try {
+            items = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent() } }
+        } catch (e: Exception) {
+            loadError = e.message ?: "خواندن تاریخچه ناموفق بود."
+        } finally {
+            loaded = true
+        }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp).padding(top = 22.dp)) {
         Text("PERFORMANCE LOG", color = Cyan, fontSize = 10.sp, letterSpacing = 2.sp)
@@ -45,7 +51,7 @@ fun HistoryScreen() {
             Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Rounded.History, null, tint = Muted, modifier = Modifier.size(42.dp))
                 Spacer(Modifier.height(12.dp))
-                Text(if (loaded) "هنوز تستی ثبت نشده" else "در حال بارگذاری…", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text(loadError ?: if (loaded) "هنوز تستی ثبت نشده" else "در حال بارگذاری…", color = if (loadError != null) Warning else TextPrimary, fontWeight = FontWeight.SemiBold)
                 Text("پس از اولین تست، نتایج اینجا ذخیره می‌شوند.", color = Muted, fontSize = 11.sp)
             }
         } else {
