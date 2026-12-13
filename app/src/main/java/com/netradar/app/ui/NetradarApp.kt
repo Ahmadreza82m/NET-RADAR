@@ -76,13 +76,22 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit) {
     LaunchedEffect(Unit) { latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Column {
-                Text("NETRADAR", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                Text("NETWORK INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = PanelRaised, shape = RoundedCornerShape(14.dp), modifier = Modifier.size(42.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(25.dp))
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text("NETRADAR", color = TextPrimary, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                    Text("NETWORK INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.sp)
+                }
             }
-            Surface(shape = RoundedCornerShape(50), color = Color(0xFF142B3A)) {
+            val connectionColor = if (network.validated) Good else if (network.connected) Warning else Danger
+            Surface(shape = RoundedCornerShape(50), color = connectionColor.copy(alpha = 0.13f)) {
                 Row(Modifier.padding(horizontal = 11.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).background(if (network.validated) Good else Warning, RoundedCornerShape(50)))
+                    Box(Modifier.size(7.dp).background(connectionColor, RoundedCornerShape(50)))
                     Spacer(Modifier.width(7.dp))
                     Text(if (network.validated) "آنلاین" else if (network.connected) "محدود" else "آفلاین", color = TextPrimary, fontSize = 11.sp)
                 }
