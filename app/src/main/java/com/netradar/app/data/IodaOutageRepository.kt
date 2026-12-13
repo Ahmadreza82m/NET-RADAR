@@ -93,8 +93,8 @@ class IodaOutageRepository(
                         source = item.optString("datasource", "IODA"),
                         level = item.optString("level", "unknown").lowercase(),
                         occurredAt = item.optLong("time", 0L),
-                        currentValue = item.optDouble("value", 0.0),
-                        baselineValue = item.optDouble("historyValue", 0.0),
+                        currentValue = item.optDouble("value", 0.0).takeIf { it.isFinite() } ?: 0.0,
+                        baselineValue = item.optDouble("historyValue", 0.0).takeIf { it.isFinite() } ?: 0.0,
                         condition = item.optString("condition", "")
                     ))
                 }
@@ -160,8 +160,8 @@ class IodaOutageRepository(
                     val effectiveEnd = if (isOngoing == true) nowSeconds else untilTime
                     val sourceDuration = item.optLong("duration", 0L)
                     val duration = when {
-                        sourceDuration > 0L -> sourceDuration
-                        start > 0L && untilTime > 0L -> (effectiveEnd - start).coerceAtLeast(0L)
+                        sourceDuration > 0L -> sourceDuration.coerceAtMost(31L * 86_400L)
+                        start > 0L && untilTime > 0L -> (effectiveEnd - start).coerceIn(0L, 31L * 86_400L)
                         else -> 0L
                     }
                     add(PublicOutageEvent(
@@ -170,7 +170,7 @@ class IodaOutageRepository(
                         location = item.optString("location_name", "ایران"),
                         startedAt = start,
                         durationSeconds = duration,
-                        score = item.optDouble("score", 0.0),
+                        score = item.optDouble("score", 0.0).takeIf { it.isFinite() } ?: 0.0,
                         isOngoing = isOngoing
                     ))
                 }
