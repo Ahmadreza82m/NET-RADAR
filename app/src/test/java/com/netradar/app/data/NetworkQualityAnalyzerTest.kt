@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NetworkQualityAnalyzerTest {
-    private fun probe(state: ProbeState, latency: Long) =
+    private fun probe(state: ProbeState, latency: Long?) =
         ProbeResult("test", "https://example.test", state, latency, "test")
 
     @Test fun healthyDestinationsAreNotDegraded() {
@@ -81,6 +81,25 @@ class NetworkQualityAnalyzerTest {
         assertEquals(1, result.serviceErrorCount)
         assertEquals(0, result.failedCount)
         assertFalse(result.degraded)
+    }
+
+    @Test fun negativeLatencySamplesAreIgnored() {
+        val result = NetworkQualityAnalyzer.assess(listOf(
+            probe(ProbeState.REACHABLE, -1),
+            probe(ProbeState.REACHABLE, 200),
+            probe(ProbeState.REACHABLE, 400)
+        ))!!
+        assertEquals(300L, result.medianLatencyMs)
+        assertFalse(result.degraded)
+    }
+
+    @Test fun evenMedianDoesNotOverflowForLargeValidSamples() {
+        val result = NetworkQualityAnalyzer.assess(listOf(
+            probe(ProbeState.REACHABLE, Long.MAX_VALUE - 1),
+            probe(ProbeState.REACHABLE, Long.MAX_VALUE)
+        ))!!
+        assertEquals(Long.MAX_VALUE - 1, result.medianLatencyMs)
+        assertTrue(result.degraded)
     }
 
     @Test fun emptyProbeSetHasNoAssessment() {
