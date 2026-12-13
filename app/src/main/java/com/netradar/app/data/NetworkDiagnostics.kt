@@ -28,13 +28,13 @@ internal fun classifyHttpProbe(
 ): ProbeResult {
     val safeLatency = latencyMs.coerceAtLeast(0L)
     return when {
-        statusCode !in 200..499 -> ProbeResult(
-            name, endpoint, ProbeState.UNREACHABLE, safeLatency,
-            "پاسخ HTTP معتبر برای دسترسی دریافت نشد؛ HTTP $statusCode"
-        )
         statusCode in 500..599 -> ProbeResult(
             name, endpoint, ProbeState.SERVICE_ERROR, safeLatency,
             "سرور پاسخ خطا داد؛ HTTP $statusCode"
+        )
+        statusCode !in 200..499 -> ProbeResult(
+            name, endpoint, ProbeState.UNREACHABLE, safeLatency,
+            "پاسخ HTTP معتبر برای دسترسی دریافت نشد؛ HTTP $statusCode"
         )
         safeLatency >= 1_500L -> ProbeResult(
             name, endpoint, ProbeState.SLOW, safeLatency,
