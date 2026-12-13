@@ -58,6 +58,7 @@ object MlabNdt7Engine {
                 result.machine?.let(serverHost::set)
             }
             override fun onDownloadProgress(clientResponse: ClientResponse) {
+                if (completed.isCompleted) return
                 val now = System.currentTimeMillis()
                 val previous = lastDownloadProgressAt.get()
                 if (now - previous >= 180L && lastDownloadProgressAt.compareAndSet(previous, now)) {
@@ -73,6 +74,7 @@ object MlabNdt7Engine {
             }
 
             override fun onUploadProgress(clientResponse: ClientResponse) {
+                if (completed.isCompleted) return
                 val now = System.currentTimeMillis()
                 val previous = lastUploadProgressAt.get()
                 if (now - previous >= 180L && lastUploadProgressAt.compareAndSet(previous, now)) {
@@ -88,16 +90,19 @@ object MlabNdt7Engine {
             }
 
             override fun onMeasurementDownloadProgress(measurement: Measurement) {
+                if (completed.isCompleted) return
                 recordRtt(measurement, downloadRtt)
                 if (measurement.origin?.equals("server", ignoreCase = true) == true) downloadServerMeasurement.set(measurement)
             }
 
             override fun onMeasurementUploadProgress(measurement: Measurement) {
+                if (completed.isCompleted) return
                 recordRtt(measurement, uploadRtt)
                 if (measurement.origin?.equals("server", ignoreCase = true) == true) uploadServerMeasurement.set(measurement)
             }
 
             override fun onFinished(clientResponse: ClientResponse?, error: Throwable?, testType: NDTTest.TestType) {
+                if (completed.isCompleted) return
                 if (testType == NDTTest.TestType.DOWNLOAD_AND_UPLOAD) {
                     completed.completeExceptionally(error ?: IllegalStateException("اتصال به سرورهای M-Lab کامل نشد."))
                     return
@@ -171,10 +176,13 @@ object MlabNdt7Engine {
         }
 
         mainHandler.post { onStage("در حال یافتن نزدیک‌ترین سرور اندازه‌گیری M-Lab") }
-        test.startTest(NDTTest.TestType.DOWNLOAD_AND_UPLOAD)
         try {
+            test.startTest(NDTTest.TestType.DOWNLOAD_AND_UPLOAD)
             withTimeout(65_000) { completed.await() }
         } catch (e: Exception) {
+            // Close the callback gate before stopping sockets so late SDK callbacks
+            // cannot publish stale progress or complete a timed-out/cancelled run.
+            completed.cancel()
             test.stopTest()
             throw e
         }
