@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-enum class ProbeState { REACHABLE, SLOW, UNREACHABLE }
+enum class ProbeState { REACHABLE, SLOW, SERVICE_ERROR, UNREACHABLE }
 
 data class ProbeResult(
     val name: String,
@@ -44,9 +44,9 @@ class NetworkDiagnostics {
             stream?.use { input -> input.read(ByteArray(256)) }
             val latency = (System.nanoTime() - start) / 1_000_000
             when {
-                code in 200..499 && latency < 1_500 -> ProbeResult(name, endpoint, ProbeState.REACHABLE, latency, "پاسخ HTTP $code")
-                code in 200..499 -> ProbeResult(name, endpoint, ProbeState.SLOW, latency, "پاسخ کند؛ HTTP $code")
-                else -> ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, "خطای سرور HTTP $code")
+                code in 500..599 -> ProbeResult(name, endpoint, ProbeState.SERVICE_ERROR, latency, "سرور پاسخ خطا داد؛ HTTP $code")
+                latency >= 1_500 -> ProbeResult(name, endpoint, ProbeState.SLOW, latency, "پاسخ کند؛ HTTP $code")
+                else -> ProbeResult(name, endpoint, ProbeState.REACHABLE, latency, "پاسخ HTTP $code")
             }
         } catch (e: CancellationException) {
             throw e
