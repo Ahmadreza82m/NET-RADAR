@@ -59,6 +59,8 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
         writableDatabase.insertOrThrow("speed_tests", null, values)
     }
 
+    fun clear() { writableDatabase.delete("speed_tests", null, null) }
+
     fun recent(limit: Int = 50): List<SpeedTestResult> {
         val items = mutableListOf<SpeedTestResult>()
         readableDatabase.query(
