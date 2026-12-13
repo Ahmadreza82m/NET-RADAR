@@ -84,7 +84,7 @@ class NetworkMonitoringService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .addAction(0, "توقف پایش", stopIntent)
+            .addAction(R.drawable.ic_notification, "توقف پایش", stopIntent)
             .build()
     }
 
