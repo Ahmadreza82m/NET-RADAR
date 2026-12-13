@@ -115,6 +115,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     }
 
     suspend fun refreshPublicFeeds() {
+        if (loadingOutages) return
         loadingOutages = true
         try {
             val ioda = IodaOutageRepository()
