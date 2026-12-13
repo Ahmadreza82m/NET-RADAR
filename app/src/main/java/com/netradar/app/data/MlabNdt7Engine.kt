@@ -24,6 +24,8 @@ object MlabNdt7Engine {
     suspend fun run(onStage: (String) -> Unit, onProgress: (SpeedTestProgress) -> Unit = {}): SpeedTestResult = mutex.withLock {
         val completed = CompletableDeferred<SpeedTestResult>()
         val remaining = AtomicInteger(2)
+        val downloadFinished = java.util.concurrent.atomic.AtomicBoolean(false)
+        val uploadFinished = java.util.concurrent.atomic.AtomicBoolean(false)
         val startedAt = System.currentTimeMillis()
         val lastDownloadProgressAt = AtomicLong(0L)
         val lastUploadProgressAt = AtomicLong(0L)
@@ -61,9 +63,11 @@ object MlabNdt7Engine {
                 if (now - previous >= 180L && lastDownloadProgressAt.compareAndSet(previous, now)) {
                     val speed = intervalMbps(clientResponse, lastDownloadBytes, lastDownloadElapsed)
                     if (speed > 0.0) downloadSpeeds.add(speed)
-                    mainHandler.post {
-                        onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed))
-                        onProgress(SpeedTestProgress(SpeedDirection.DOWNLOAD, speed, now - startedAt))
+                    if (!completed.isCompleted) mainHandler.post {
+                        if (!completed.isCompleted) {
+                            onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed))
+                            onProgress(SpeedTestProgress(SpeedDirection.DOWNLOAD, speed, now - startedAt))
+                        }
                     }
                 }
             }
@@ -74,9 +78,11 @@ object MlabNdt7Engine {
                 if (now - previous >= 180L && lastUploadProgressAt.compareAndSet(previous, now)) {
                     val speed = intervalMbps(clientResponse, lastUploadBytes, lastUploadElapsed)
                     if (speed > 0.0) uploadSpeeds.add(speed)
-                    mainHandler.post {
-                        onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed))
-                        onProgress(SpeedTestProgress(SpeedDirection.UPLOAD, speed, now - startedAt))
+                    if (!completed.isCompleted) mainHandler.post {
+                        if (!completed.isCompleted) {
+                            onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed))
+                            onProgress(SpeedTestProgress(SpeedDirection.UPLOAD, speed, now - startedAt))
+                        }
                     }
                 }
             }
@@ -97,12 +103,12 @@ object MlabNdt7Engine {
                     return
                 }
                 if (error != null) firstError.compareAndSet(null, error)
-                when (testType) {
-                    NDTTest.TestType.DOWNLOAD -> download.set(clientResponse)
-                    NDTTest.TestType.UPLOAD -> upload.set(clientResponse)
-                    else -> Unit
+                val firstCompletion = when (testType) {
+                    NDTTest.TestType.DOWNLOAD -> downloadFinished.compareAndSet(false, true).also { if (it) download.set(clientResponse) }
+                    NDTTest.TestType.UPLOAD -> uploadFinished.compareAndSet(false, true).also { if (it) upload.set(clientResponse) }
+                    else -> false
                 }
-                if (remaining.decrementAndGet() == 0) {
+                if (firstCompletion && remaining.decrementAndGet() == 0) {
                     val failure = firstError.get()
                     if (failure != null) {
                         completed.completeExceptionally(failure)
