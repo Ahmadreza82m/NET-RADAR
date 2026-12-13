@@ -42,7 +42,7 @@ fun SettingsScreen() {
         Text("تنظیمات", color = TextPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(20.dp))
 
-        SettingsSection(title = "مدیریت داده‌ها", subtitle = "اطلاعات شخصی NETRADAR فقط روی همین دستگاه ذخیره می‌شوند.") {
+        SettingsSection(title = "مدیریت داده‌ها", subtitle = "تاریخچه تست‌ها و رخدادهای دستگاه در حافظه محلی برنامه نگهداری می‌شوند.") {
             SettingsAction(Icons.Rounded.History, "پاک‌کردن تاریخچه تست‌ها", "نتایج سرعت ذخیره‌شده را حذف می‌کند.") {
                 pendingAction = "tests"
             }
