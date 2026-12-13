@@ -63,7 +63,7 @@ fun NetradarApp(network: NetworkSnapshot) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1A2C), Ink))).padding(padding)) {
             AnimatedContent(targetState = selected, label = "tabTransition") { destination ->
                 when (destination) {
-                    Destination.HOME -> Dashboard(network, onOpenTest = { selected = Destination.TEST }, onOpenSettings = { selected = Destination.SETTINGS })
+                    Destination.HOME -> Dashboard(network, onOpenTest = { selected = Destination.TEST }, onOpenSettings = { selected = Destination.SETTINGS }, onOpenNetworkCenter = { selected = Destination.EVENTS })
                     Destination.TEST -> SpeedTestScreen()
                     Destination.EVENTS -> NetworkCenterScreen(network)
                     Destination.HISTORY -> HistoryScreen()
@@ -75,7 +75,7 @@ fun NetradarApp(network: NetworkSnapshot) {
 }
 
 @Composable
-private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSettings: () -> Unit) {
+private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSettings: () -> Unit, onOpenNetworkCenter: () -> Unit) {
     val context = LocalContext.current
     var latest by remember { mutableStateOf<SpeedTestResult?>(null) }
     LaunchedEffect(Unit) { latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } } }
@@ -108,7 +108,7 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
         Spacer(Modifier.height(24.dp))
         Text("وضعیت اتصال", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        Surface(color = Panel, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+        Surface(color = Panel, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth().clickable { onOpenNetworkCenter() }) {
             Column(Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = Color(0xFF1B3448), shape = RoundedCornerShape(14.dp), modifier = Modifier.size(46.dp)) {
