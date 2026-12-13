@@ -73,7 +73,7 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
             put("upload_variation_pct", result.uploadVariationPct)
         }
         writableDatabase.insertOrThrow("speed_tests", null, values)
-        writableDatabase.execSQL("DELETE FROM speed_tests WHERE id NOT IN (SELECT id FROM speed_tests ORDER BY tested_at DESC LIMIT 1000)")
+        writableDatabase.execSQL("DELETE FROM speed_tests WHERE id NOT IN (SELECT id FROM speed_tests ORDER BY tested_at DESC, id DESC LIMIT 1000)")
     }
 
     fun clear() { writableDatabase.delete("speed_tests", null, null) }
@@ -83,7 +83,7 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
         readableDatabase.query(
             "speed_tests",
             arrayOf("tested_at", "download_mbps", "upload_mbps", "ping_ms", "jitter_ms", "download_latency_ms", "upload_latency_ms", "server_location", "server_host", "upload_metric_source", "tcp_retransmission_pct", "download_bytes", "upload_bytes", "download_variation_pct", "upload_variation_pct"),
-            null, null, null, null, "tested_at DESC", limit.toString()
+            null, null, null, null, "tested_at DESC, id DESC", limit.coerceIn(1, 1000).toString()
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 items += SpeedTestResult(
