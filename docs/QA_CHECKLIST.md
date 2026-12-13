@@ -41,6 +41,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 
 - [ ] Connectivity changes: Wi-Fi, mobile data, airplane mode and offline.
 - [ ] Connectivity and internet-validation transitions are persisted once in the local event timeline.
+- [ ] Queued network transitions are flushed to local storage when the monitor shuts down.
 - [ ] Three-destination diagnostics with reachable, slow and unreachable outcomes.
 - [ ] IODA country event and ASN alert success, empty and failure states.
 - [ ] IODA rejects unknown response envelopes instead of misreporting them as empty feeds.
