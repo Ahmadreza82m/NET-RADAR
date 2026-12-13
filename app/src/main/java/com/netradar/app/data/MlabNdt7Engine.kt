@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
-import kotlin.math.sqrt
 
 object MlabNdt7Engine {
     private val mutex = Mutex()
@@ -123,9 +122,9 @@ object MlabNdt7Engine {
                         if (down == null || up == null) {
                             completed.completeExceptionally(IllegalStateException("نتیجه کامل از سرور اندازه‌گیری دریافت نشد."))
                         } else {
-                            val base = median(baselineRtt.toList()).takeIf { it > 0.0 } ?: -1.0
-                            val downLoaded = median(downloadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
-                            val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
+                            val base = NdtMeasurementMath.median(baselineRtt.toList()).takeIf { it > 0.0 } ?: -1.0
+                            val downLoaded = NdtMeasurementMath.median(downloadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
+                            val upLoaded = NdtMeasurementMath.median(uploadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
                             val jitterSamples = downloadRtt.zipWithNext { a, b -> abs(a - b) } + uploadRtt.zipWithNext { a, b -> abs(a - b) }
                             val jitter = if (jitterSamples.isEmpty()) -1.0 else jitterSamples.average().takeIf { it.isFinite() } ?: -1.0
                             val downloadTcp = downloadServerMeasurement.get()?.tcpInfo
@@ -165,8 +164,8 @@ object MlabNdt7Engine {
                                     tcpRetransmissionPct = retransmissionPct,
                                     downloadBytes = measuredDownloadBytes,
                                     uploadBytes = measuredUploadBytes,
-                                    downloadVariationPct = variationPct(downloadSpeeds.toList()),
-                                    uploadVariationPct = variationPct(uploadSpeeds.toList())
+                                    downloadVariationPct = NdtMeasurementMath.variationPct(downloadSpeeds.toList()),
+                                    uploadVariationPct = NdtMeasurementMath.variationPct(uploadSpeeds.toList())
                                 )
                             )
                         }
@@ -206,19 +205,4 @@ object MlabNdt7Engine {
         }
     }
 
-    private fun variationPct(samples: List<Double>): Double {
-        val valid = samples.drop(1).filter { it.isFinite() && it > 0.0 }
-        if (valid.size < 3) return -1.0
-        val mean = valid.average()
-        if (mean <= 0.0) return -1.0
-        val variance = valid.sumOf { (it - mean) * (it - mean) } / valid.size
-        return (sqrt(variance) / mean * 100.0).coerceIn(0.0, 300.0)
-    }
-
-    private fun median(values: List<Double>): Double {
-        if (values.isEmpty()) return 0.0
-        val sorted = values.sorted()
-        val middle = sorted.size / 2
-        return if (sorted.size % 2 == 0) (sorted[middle - 1] + sorted[middle]) / 2.0 else sorted[middle]
-    }
 }
