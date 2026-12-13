@@ -113,9 +113,9 @@ object MlabNdt7Engine {
                             completed.completeExceptionally(IllegalStateException("نتیجه کامل از سرور اندازه‌گیری دریافت نشد."))
                         } else {
                             val allRtt = (downloadRtt + uploadRtt).toList()
-                            val base = (median(baselineRtt.toList()).takeIf { it > 0.0 } ?: median(allRtt)).takeIf { it > 0.0 } ?: -1.0
-                            val downLoaded = median(downloadRtt.toList()).takeIf { it > 0.0 } ?: base
-                            val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: base
+                            val base = median(baselineRtt.toList()).takeIf { it > 0.0 } ?: -1.0
+                            val downLoaded = median(downloadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
+                            val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
                             val jitterSamples = downloadRtt.zipWithNext { a, b -> abs(a - b) } + uploadRtt.zipWithNext { a, b -> abs(a - b) }
                             val jitter = if (jitterSamples.isEmpty()) -1.0 else jitterSamples.average().takeIf { it.isFinite() } ?: -1.0
                             val downloadTcp = downloadServerMeasurement.get()?.tcpInfo
