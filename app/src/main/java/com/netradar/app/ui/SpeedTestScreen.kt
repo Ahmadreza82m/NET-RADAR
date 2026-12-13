@@ -47,6 +47,10 @@ fun SpeedTestScreen() {
     var running by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
+
+    var error by remember { mutableStateOf<String?>(null) }
+    var testJob by remember { mutableStateOf<Job?>(null) }
+    var liveSamples by remember { mutableStateOf<List<SpeedTestProgress>>(emptyList()) }
     val currentSample = liveSamples.lastOrNull()
     val displaySpeed = if (running) currentSample?.speedMbps else result?.downloadMbps
     val gaugeLabel = if (running && currentSample != null) {
@@ -56,10 +60,6 @@ fun SpeedTestScreen() {
         targetValue = ((displaySpeed ?: 0.0) / 500.0).toFloat().coerceIn(0f, 1f),
         animationSpec = tween(850), label = "speedGauge"
     )
-
-    var error by remember { mutableStateOf<String?>(null) }
-    var testJob by remember { mutableStateOf<Job?>(null) }
-    var liveSamples by remember { mutableStateOf<List<SpeedTestProgress>>(emptyList()) }
     var showPrivacyConsent by remember { mutableStateOf(false) }
     var hasMlabConsent by remember { mutableStateOf(context.getSharedPreferences("netradar_privacy", 0).getBoolean("mlab_ndt7_consent", false)) }
 
