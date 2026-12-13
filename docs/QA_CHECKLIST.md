@@ -27,6 +27,8 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 
 ## Speed test
 
+- [ ] NDT7 summary math: invalid sample filtering, overflow-safe median, and bounded speed variation.
+
 - [ ] M-Lab Locate API success and failure states.
 - [ ] Explicit privacy consent before first NDT7 test.
 - [ ] Download and upload measurements and selected server metadata.
