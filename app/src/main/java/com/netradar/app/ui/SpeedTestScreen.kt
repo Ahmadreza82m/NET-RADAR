@@ -49,6 +49,7 @@ fun SpeedTestScreen() {
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
 
     var error by remember { mutableStateOf<String?>(null) }
+    var saveWarning by remember { mutableStateOf<String?>(null) }
     var testJob by remember { mutableStateOf<Job?>(null) }
     var liveSamples by remember { mutableStateOf<List<SpeedTestProgress>>(emptyList()) }
     val currentSample = liveSamples.lastOrNull()
@@ -65,15 +66,20 @@ fun SpeedTestScreen() {
 
     val runTest: () -> Unit = {
         if (!running) {
-            running = true; error = null; result = null; liveSamples = emptyList()
+            running = true; error = null; saveWarning = null; result = null; liveSamples = emptyList()
             testJob = scope.launch {
                 try {
                     val completed = MlabNdt7Engine.run(
                         onStage = { stage = it },
                         onProgress = { sample -> liveSamples = (liveSamples + sample).takeLast(120) }
                     )
-                    withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
                     result = completed
+                    stage = "در حال ذخیره نتیجه…"
+                    try {
+                        withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
+                    } catch (saveError: Exception) {
+                        saveWarning = "تست انجام شد، اما ذخیره در تاریخچه ناموفق بود: ${saveError.message ?: "خطای حافظه"}"
+                    }
                     stage = "اندازه‌گیری کامل شد"
                 } catch (e: CancellationException) {
                     stage = "تست متوقف شد"
@@ -144,6 +150,10 @@ fun SpeedTestScreen() {
                 if (error != null) {
                     Spacer(Modifier.height(10.dp))
                     Text(error!!, color = Danger, fontSize = 11.sp)
+                }
+                if (saveWarning != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(saveWarning!!, color = Warning, fontSize = 10.sp)
                 }
             }
         }
