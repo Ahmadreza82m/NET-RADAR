@@ -187,8 +187,13 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                         try {
                             probes = NetworkDiagnostics().run()
                             checkedAt = System.currentTimeMillis()
-                        } catch (e: Exception) { error = e.message ?: "خطا در بررسی شبکه" }
-                        finally { checking = false }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            error = e.message ?: "خطا در بررسی شبکه"
+                        } finally {
+                            checking = false
+                        }
                     }
                 }, enabled = !checking, modifier = Modifier.fillMaxWidth().height(46.dp), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) {
                     if (checking) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Ink, strokeWidth = 2.dp)
