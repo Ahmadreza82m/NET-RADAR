@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 
@@ -19,9 +20,12 @@ object MlabNdt7Engine {
     private val mutex = Mutex()
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    suspend fun run(onStage: (String) -> Unit): SpeedTestResult = mutex.withLock {
+    suspend fun run(onStage: (String) -> Unit, onProgress: (SpeedTestProgress) -> Unit = {}): SpeedTestResult = mutex.withLock {
         val completed = CompletableDeferred<SpeedTestResult>()
         val remaining = AtomicInteger(2)
+        val startedAt = System.currentTimeMillis()
+        val lastDownloadProgressAt = AtomicLong(0L)
+        val lastUploadProgressAt = AtomicLong(0L)
         val download = AtomicReference<ClientResponse?>(null)
         val upload = AtomicReference<ClientResponse?>(null)
         val uploadServerMeasurement = AtomicReference<Measurement?>(null)
@@ -45,13 +49,25 @@ object MlabNdt7Engine {
                 result.machine?.let(serverHost::set)
             }
             override fun onDownloadProgress(clientResponse: ClientResponse) {
-                val speed = DataConverter.mbps(clientResponse)
-                mainHandler.post { onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed)) }
+                val now = System.currentTimeMillis()
+                if (now - lastDownloadProgressAt.getAndSet(now) >= 180L) {
+                    val speed = DataConverter.mbps(clientResponse)
+                    mainHandler.post {
+                        onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed))
+                        onProgress(SpeedTestProgress(SpeedDirection.DOWNLOAD, speed, now - startedAt))
+                    }
+                }
             }
 
             override fun onUploadProgress(clientResponse: ClientResponse) {
-                val speed = DataConverter.mbps(clientResponse)
-                mainHandler.post { onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed)) }
+                val now = System.currentTimeMillis()
+                if (now - lastUploadProgressAt.getAndSet(now) >= 180L) {
+                    val speed = DataConverter.mbps(clientResponse)
+                    mainHandler.post {
+                        onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed))
+                        onProgress(SpeedTestProgress(SpeedDirection.UPLOAD, speed, now - startedAt))
+                    }
+                }
             }
 
             override fun onMeasurementDownloadProgress(measurement: Measurement) {
