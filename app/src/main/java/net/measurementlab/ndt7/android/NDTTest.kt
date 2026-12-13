@@ -19,6 +19,7 @@ import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.createHttpClient()) : DataPublisher {
@@ -28,6 +29,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
     @Volatile private var uploader: Uploader? = null
     @Volatile private var executor: ExecutorService? = null
     @Volatile private var locateCall: Call? = null
+    @Volatile private var activeTransferFinished: ((net.measurementlab.ndt7.android.models.ClientResponse?, Throwable?, TestType) -> Unit)? = null
 
     open fun onServerSelected(result: NdtResult) {}
 
@@ -41,6 +43,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         // cannot release the semaphore belonging to a newer run.
         val released = AtomicBoolean(false)
         activeRunRelease.set(released)
+        activeTransferFinished = null
         downloader = null
         uploader = null
         locateCall = null
@@ -128,19 +131,37 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         runExecutor: ExecutorService,
         released: AtomicBoolean
     ) {
+        val expectedTransfers = if (testType == TestType.DOWNLOAD_AND_UPLOAD) 2 else 1
+        val finishedTransfers = AtomicInteger(0)
+        activeTransferFinished = { response, error, completedType ->
+            try {
+                onFinished(response, error, completedType)
+            } finally {
+                if (completedType != TestType.DOWNLOAD_AND_UPLOAD &&
+                    finishedTransfers.incrementAndGet() >= expectedTransfers
+                ) {
+                    releaseRunLock(released)
+                }
+            }
+        }
+
         fun submitTransfer(block: () -> Unit) {
             runExecutor.submit {
                 try {
                     block()
                 } catch (e: Exception) {
-                    onFinished(
-                        null,
-                        e,
-                        if (testType == TestType.DOWNLOAD_AND_UPLOAD) TestType.DOWNLOAD_AND_UPLOAD else testType
-                    )
-                    downloader?.cancel()
-                    uploader?.cancel()
-                    runExecutor.shutdownNow()
+                    try {
+                        onFinished(
+                            null,
+                            e,
+                            if (testType == TestType.DOWNLOAD_AND_UPLOAD) TestType.DOWNLOAD_AND_UPLOAD else testType
+                        )
+                    } finally {
+                        downloader?.cancel()
+                        uploader?.cancel()
+                        runExecutor.shutdownNow()
+                        releaseRunLock(released)
+                    }
                 }
             }
         }
@@ -166,14 +187,12 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
                     if (testType == TestType.DOWNLOAD_AND_UPLOAD) TestType.DOWNLOAD_AND_UPLOAD else testType
                 )
             }
-        } finally {
-            releaseRunLock(released)
         }
     }
 
     private fun startDownload(url: String, service: ExecutorService, lock: Semaphore) {
         if (!lock.tryAcquire(20, TimeUnit.SECONDS)) error("Timed out waiting to start download.")
-        val registry = CallbackRegistry(this::onDownloadProgress, this::onMeasurementDownloadProgress, this::onFinished)
+        val registry = CallbackRegistry(this::onDownloadProgress, this::onMeasurementDownloadProgress, activeTransferFinished ?: this::onFinished)
         val separator = if (url.contains("?")) "&" else "?"
         val cappedUrl = url + separator + "early_exit=250"
         downloader = Downloader(registry, service, lock).also { it.beginDownload(cappedUrl, httpClient) }
@@ -181,7 +200,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
 
     private fun startUpload(url: String, service: ExecutorService, lock: Semaphore) {
         if (!lock.tryAcquire(20, TimeUnit.SECONDS)) error("Timed out waiting to start upload.")
-        val registry = CallbackRegistry(this::onUploadProgress, this::onMeasurementUploadProgress, this::onFinished)
+        val registry = CallbackRegistry(this::onUploadProgress, this::onMeasurementUploadProgress, activeTransferFinished ?: this::onFinished)
         uploader = Uploader(registry, service, lock)
         uploader?.beginUpload(url, httpClient)
     }
