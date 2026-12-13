@@ -24,6 +24,7 @@ object MlabNdt7Engine {
         val remaining = AtomicInteger(2)
         val download = AtomicReference<ClientResponse?>(null)
         val upload = AtomicReference<ClientResponse?>(null)
+        val uploadServerMeasurement = AtomicReference<Measurement?>(null)
         val firstError = AtomicReference<Throwable?>(null)
         val serverLocation = AtomicReference("M-Lab")
         val serverHost = AtomicReference("")
@@ -58,6 +59,7 @@ object MlabNdt7Engine {
 
             override fun onMeasurementUploadProgress(measurement: Measurement) {
                 recordRtt(measurement, uploadRtt)
+                if (measurement.origin.equals("server", ignoreCase = true)) uploadServerMeasurement.set(measurement)
             }
 
             override fun onFinished(clientResponse: ClientResponse?, error: Throwable?, testType: NDTTest.TestType) {
@@ -87,10 +89,14 @@ object MlabNdt7Engine {
                             val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: base
                             val jitterSamples = downloadRtt.zipWithNext { a, b -> abs(a - b) } + uploadRtt.zipWithNext { a, b -> abs(a - b) }
                             val jitter = jitterSamples.average().takeIf { it.isFinite() } ?: 0.0
+                            val serverTcp = uploadServerMeasurement.get()?.tcpInfo
+                            val serverUploadMbps = if (serverTcp?.bytesReceived != null && (serverTcp.elapsedTime ?: 0L) > 0L) {
+                                serverTcp.bytesReceived.toDouble() * 8.0 / serverTcp.elapsedTime!!.toDouble()
+                            } else null
                             completed.complete(
                                 SpeedTestResult(
                                     downloadMbps = DataConverter.mbps(down),
-                                    uploadMbps = DataConverter.mbps(up),
+                                    uploadMbps = serverUploadMbps ?: DataConverter.mbps(up),
                                     pingMs = base,
                                     jitterMs = jitter,
                                     downloadLatencyMs = downLoaded,
