@@ -68,12 +68,10 @@ class NetworkMonitoringService : Service() {
                         else -> null
                     }
                     if (transition != null) {
+                        // NetworkMonitor is the single source of persisted connectivity
+                        // transitions. The service only emits optional user alerts here,
+                        // preventing duplicate rows in the local event timeline.
                         sendEventAlert(transition.second, transition.third)
-                        withContext(Dispatchers.IO) {
-                            NetworkEventStore(this@NetworkMonitoringService).use {
-                                it.record(transition.first, current, transition.third)
-                            }
-                        }
                     }
                 }
                 previous = current
