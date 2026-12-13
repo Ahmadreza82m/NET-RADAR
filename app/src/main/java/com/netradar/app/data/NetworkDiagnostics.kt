@@ -40,7 +40,7 @@ class NetworkDiagnostics {
             }
             val code = connection.responseCode
             val stream = if (code in 200..399) connection.inputStream else connection.errorStream
-            stream?.use { input -> input.readNBytes(256) }
+            stream?.use { input -> input.read(ByteArray(256)) }
             val latency = (System.nanoTime() - start) / 1_000_000
             when {
                 code in 200..499 && latency < 1_500 -> ProbeResult(name, endpoint, ProbeState.REACHABLE, latency, "پاسخ HTTP $code")
