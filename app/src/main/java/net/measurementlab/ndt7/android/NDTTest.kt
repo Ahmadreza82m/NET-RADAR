@@ -21,6 +21,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
     private var downloader: Downloader? = null
     private var uploader: Uploader? = null
     private var executor: ExecutorService? = null
+    private var locateCall: Call? = null
     private val runLock = Semaphore(1)
 
     fun startTest(testType: TestType) {
@@ -30,7 +31,9 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
         }
         val transferLock = Semaphore(1)
         executor = Executors.newSingleThreadExecutor()
-        getHostname().enqueue(object : Callback {
+        val locate = getHostname()
+        locateCall = locate
+        locate.enqueue(object : Callback {
             override fun onFailure(call: Call, error: IOException) {
                 onFinished(null, error, testType)
                 executor?.shutdown()
@@ -39,6 +42,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
 
             override fun onResponse(call: Call, response: Response) {
                 try {
+                    if (response.code == 204) error("M-Lab reports that no test server is currently available.")
                     if (!response.isSuccessful) error("M-Lab Locate returned HTTP ${response.code}")
                     val json = response.body?.string() ?: error("M-Lab Locate returned an empty response.")
                     val results = Gson().fromJson(json, HostnameResponse::class.java).results.orEmpty()
@@ -57,6 +61,7 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
     }
 
     fun stopTest() {
+        locateCall?.cancel()
         downloader?.cancel()
         uploader?.cancel()
         executor?.shutdownNow()
