@@ -126,10 +126,10 @@ object MlabNdt7Engine {
                                     (retransmitted.toDouble() * 100.0 / sent.toDouble()).coerceIn(0.0, 100.0)
                                 } else -1.0
                             } ?: -1.0
-                            val serverTcp = uploadServerMeasurement.get()?.tcpInfo
-                            val serverUploadMbps = serverTcp?.let { tcp ->
-                                val received = tcp.bytesReceived
-                                val elapsed = tcp.elapsedTime
+                            val serverApp = uploadServerMeasurement.get()?.appInfo
+                            val serverUploadMbps = serverApp?.let { app ->
+                                val received = app.numBytes
+                                val elapsed = app.elapsedTime
                                 if (received != null && elapsed != null && elapsed > 0L) received.toDouble() * 8.0 / elapsed.toDouble() else null
                             }
                             completed.complete(
