@@ -109,7 +109,9 @@ fun SpeedTestScreen() {
                 }
             }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(12.dp))
+        Text("سرور اندازه‌گیری: ${result?.serverLocation ?: "—"}", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ResultTile("آپلود", result?.uploadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Modifier.weight(1f))
             ResultTile("پینگ", result?.pingMs?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
