@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.ceil
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,8 +59,19 @@ fun SpeedTestScreen() {
     val gaugeLabel = if (running && currentSample != null) {
         if (currentSample.direction == SpeedDirection.DOWNLOAD) "Mbps دانلود" else "Mbps آپلود"
     } else "Mbps دانلود"
+    val gaugeMaximum = when {
+        displaySpeed == null -> 500.0
+        displaySpeed <= 50.0 -> 50.0
+        displaySpeed <= 100.0 -> 100.0
+        displaySpeed <= 250.0 -> 250.0
+        displaySpeed <= 500.0 -> 500.0
+        displaySpeed <= 1_000.0 -> 1_000.0
+        displaySpeed <= 2_500.0 -> 2_500.0
+        displaySpeed <= 5_000.0 -> 5_000.0
+        else -> ceil(displaySpeed / 2_500.0) * 2_500.0
+    }
     val gaugeProgress by animateFloatAsState(
-        targetValue = ((displaySpeed ?: 0.0) / 500.0).toFloat().coerceIn(0f, 1f),
+        targetValue = ((displaySpeed ?: 0.0) / gaugeMaximum).toFloat().coerceIn(0f, 1f),
         animationSpec = tween(850), label = "speedGauge"
     )
     var showPrivacyConsent by remember { mutableStateOf(false) }
@@ -139,7 +151,7 @@ fun SpeedTestScreen() {
                         Text(displaySpeed?.let { "%.1f".format(it) } ?: "—", color = TextPrimary, fontSize = 39.sp, fontWeight = FontWeight.Bold)
                         Text(gaugeLabel, color = Muted, fontSize = 12.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text("۰                                      ۵۰۰+", color = Color(0xFF647A95), fontSize = 9.sp)
+                        Text("۰                                      ${"%.0f".format(gaugeMaximum)} Mbps", color = Color(0xFF647A95), fontSize = 9.sp)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
