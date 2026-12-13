@@ -366,7 +366,7 @@ private fun NetworkAlertCard(alert: PublicNetworkAlert) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(alert.organization, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    Text("AS${alert.asn} • $sourceLabel", color = Muted, fontSize = 9.sp)
+                    Text("AS${alert.asn.uppercase().removePrefix("AS")} • $sourceLabel", color = Muted, fontSize = 9.sp)
                 }
                 Surface(color = color.copy(alpha = 0.14f), shape = RoundedCornerShape(30.dp)) {
                     Text(levelLabel, color = color, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp))
