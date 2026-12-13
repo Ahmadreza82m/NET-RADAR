@@ -112,7 +112,6 @@ object MlabNdt7Engine {
                         if (down == null || up == null) {
                             completed.completeExceptionally(IllegalStateException("نتیجه کامل از سرور اندازه‌گیری دریافت نشد."))
                         } else {
-                            val allRtt = (downloadRtt + uploadRtt).toList()
                             val base = median(baselineRtt.toList()).takeIf { it > 0.0 } ?: -1.0
                             val downLoaded = median(downloadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
                             val upLoaded = median(uploadRtt.toList()).takeIf { it > 0.0 } ?: -1.0
