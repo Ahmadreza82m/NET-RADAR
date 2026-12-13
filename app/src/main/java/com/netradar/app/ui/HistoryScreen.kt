@@ -72,8 +72,8 @@ fun HistoryScreen() {
 private fun HistoryTrendCard(data: List<SpeedTestResult>) {
     val downloadValues = data.map { it.downloadMbps }.filter { it.isFinite() && it >= 0.0 }
     val uploadValues = data.map { it.uploadMbps }.filter { it.isFinite() && it >= 0.0 }
-    val averageDownload = downloadValues.average().takeIf { it.isFinite() } ?: 0.0
-    val averageUpload = uploadValues.average().takeIf { it.isFinite() } ?: 0.0
+    val averageDownload = downloadValues.average().takeIf { downloadValues.isNotEmpty() && it.isFinite() }
+    val averageUpload = uploadValues.average().takeIf { uploadValues.isNotEmpty() && it.isFinite() }
     val maximum = (downloadValues + uploadValues).maxOrNull()?.coerceAtLeast(1.0) ?: 1.0
     Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp)) {
@@ -83,8 +83,8 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
                     Text("آخرین ${data.size} تست ثبت‌شده", color = Muted, fontSize = 9.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("↓ %.1f".format(averageDownload), color = Cyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("↑ %.1f Mbps".format(averageUpload), color = Blue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text(averageDownload?.let { "↓ %.1f".format(it) } ?: "↓ —", color = Cyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(averageUpload?.let { "↑ %.1f Mbps".format(it) } ?: "↑ — Mbps", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             Spacer(Modifier.height(9.dp))
@@ -134,7 +134,7 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
     }
 }
 
-private fun formatHistoryBytes(bytes: Long): String {
+private fun safeByteTotal(first: Long, second: Long): Long {\n    val a = first.coerceAtLeast(0L)\n    val b = second.coerceAtLeast(0L)\n    return if (Long.MAX_VALUE - a < b) Long.MAX_VALUE else a + b\n}\n\nprivate fun formatHistoryBytes(bytes: Long): String {
     val safeBytes = bytes.coerceAtLeast(0L)
     val mb = safeBytes / 1_000_000.0
     return if (mb >= 1.0) "%.1f MB".format(mb) else "%.0f KB".format(safeBytes / 1_000.0)
@@ -147,7 +147,7 @@ private fun HistoryCard(item: SpeedTestResult) {
         Column(Modifier.padding(15.dp)) {
             Text(date, color = Muted, fontSize = 10.sp)
             Text("سرور: ${item.serverLocation}${item.serverHost.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""}", color = Muted, fontSize = 9.sp)
-            Text("حجم تست: ${formatHistoryBytes(item.downloadBytes + item.uploadBytes)}", color = Muted, fontSize = 9.sp)
+            Text("حجم تست: ${formatHistoryBytes(safeByteTotal(item.downloadBytes, item.uploadBytes))}", color = Muted, fontSize = 9.sp)
             if (item.uploadMetricSource == "client-estimate") Text("آپلود: تخمین سمت دستگاه", color = Warning, fontSize = 9.sp)
             Spacer(Modifier.height(11.dp))
             Row(Modifier.fillMaxWidth()) {
