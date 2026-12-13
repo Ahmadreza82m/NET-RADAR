@@ -53,7 +53,7 @@ fun NetradarApp(network: NetworkSnapshot) {
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0D1A2C), Ink))).padding(padding)) {
             when (selected) {
                 Destination.HOME -> Dashboard(network)
-                Destination.TEST -> PlaceholderScreen("تست هوشمند سرعت", "موتور اندازه‌گیری در حال توسعه است.")
+                Destination.TEST -> SpeedTestScreen()
                 Destination.EVENTS -> PlaceholderScreen("مرکز اختلالات", "داده‌های چندمنبعی پس از اتصال منابع عمومی نمایش داده می‌شوند.")
                 Destination.HISTORY -> PlaceholderScreen("تاریخچه عملکرد", "نتایج تست‌ها و رخدادهای شبکه اینجا ذخیره می‌شوند.")
             }
