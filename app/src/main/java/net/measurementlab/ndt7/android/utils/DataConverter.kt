@@ -2,12 +2,12 @@
 package net.measurementlab.ndt7.android.utils
 
 import net.measurementlab.ndt7.android.NDTTest
-import net.measurementlab.ndt7.android.models.AppInfo
+import net.measurementlab.ndt7.android.models.ClientAppInfo
 import net.measurementlab.ndt7.android.models.ClientResponse
 
 object DataConverter {
     fun generateResponse(startTime: Long, numBytes: Double, testType: NDTTest.TestType): ClientResponse =
-        ClientResponse(AppInfo(currentTimeInMicroseconds() - startTime, numBytes), test = testType.value)
+        ClientResponse(ClientAppInfo(currentTimeInMicroseconds() - startTime, numBytes), test = testType.value)
 
     fun currentTimeInMicroseconds(): Long = System.nanoTime() / 1_000
 
