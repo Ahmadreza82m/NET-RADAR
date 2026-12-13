@@ -102,7 +102,8 @@ object MlabNdt7Engine {
                                     downloadLatencyMs = downLoaded,
                                     uploadLatencyMs = upLoaded,
                                     serverLocation = serverLocation.get(),
-                                    serverHost = serverHost.get()
+                                    serverHost = serverHost.get(),
+                                    uploadMetricSource = if (serverUploadMbps != null) "server" else "client-estimate"
                                 )
                             )
                         }
