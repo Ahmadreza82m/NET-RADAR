@@ -8,6 +8,16 @@ import org.junit.Test
 
 class IodaResponseParserTest {
     @Test
+    fun alertDropPercentHandlesInvalidAndExtremeValuesSafely() {
+        assertEquals(50, calculateAlertDropPercent(50.0, 100.0))
+        assertEquals(100, calculateAlertDropPercent(-50.0, 100.0))
+        assertEquals(null, calculateAlertDropPercent(100.0, 100.0))
+        assertEquals(null, calculateAlertDropPercent(1.0, 0.0))
+        assertEquals(null, calculateAlertDropPercent(Double.NaN, 100.0))
+        assertEquals(null, calculateAlertDropPercent(1.0, Double.POSITIVE_INFINITY))
+    }
+
+    @Test
     fun normalizesLowercaseCountryCode() {
         IodaOutageRepository(countryCode = "ir")
     }
