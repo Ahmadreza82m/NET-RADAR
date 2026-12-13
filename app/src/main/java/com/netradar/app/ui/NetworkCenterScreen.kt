@@ -366,6 +366,12 @@ private fun PublicOutageCard(event: PublicOutageEvent) {
             if (hours > 0) "${hours}ساعت و ${minutes}دقیقه" else "${minutes}دقیقه"
         }
     }
+    val statusText = when (event.isOngoing) {
+        true -> "در جریان"
+        false -> "پایان‌یافته"
+        null -> "وضعیت نامشخص"
+    }
+    val statusColor = if (event.isOngoing == true) Warning else Muted
     Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Public, null, tint = Warning, modifier = Modifier.size(20.dp))
@@ -374,7 +380,9 @@ private fun PublicOutageCard(event: PublicOutageEvent) {
                 Text(sourceName, color = TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Text("شروع: $startText • مدت: $durationText", color = Muted, fontSize = 9.sp)
             }
-            Text("IODA", color = Warning, fontSize = 9.sp)
+            Surface(color = statusColor.copy(alpha = 0.13f), shape = RoundedCornerShape(50)) {
+                Text(statusText, color = statusColor, fontSize = 8.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp))
+            }
         }
     }
 }
