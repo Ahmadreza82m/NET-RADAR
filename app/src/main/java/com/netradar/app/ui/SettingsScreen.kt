@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.netradar.app.data.NetworkEventStore
 import com.netradar.app.data.SpeedTestHistoryStore
 import com.netradar.app.ui.theme.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,7 +84,7 @@ fun SettingsScreen() {
 
         if (message != null) {
             Spacer(Modifier.height(14.dp))
-            Text(message!!, color = Good, fontSize = 11.sp)
+            Text(message!!, color = if (message!!.contains("ناموفق")) Danger else Good, fontSize = 11.sp)
         }
     }
 
@@ -108,18 +109,24 @@ fun SettingsScreen() {
                     val action = pendingAction
                     pendingAction = null
                     scope.launch {
-                        when (action) {
-                            "tests" -> withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.clear() } }
-                            "events" -> withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.clear() } }
-                            "consent" -> {
-                                context.getSharedPreferences("netradar_privacy", 0).edit().remove("mlab_ndt7_consent").apply()
-                                hasConsent = false
+                        try {
+                            when (action) {
+                                "tests" -> withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.clear() } }
+                                "events" -> withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.clear() } }
+                                "consent" -> {
+                                    context.getSharedPreferences("netradar_privacy", 0).edit().remove("mlab_ndt7_consent").apply()
+                                    hasConsent = false
+                                }
                             }
-                        }
-                        message = when (action) {
-                            "tests" -> "تاریخچه تست‌ها پاک شد."
-                            "events" -> "رخدادهای شبکه پاک شدند."
-                            else -> "رضایت M-Lab لغو شد."
+                            message = when (action) {
+                                "tests" -> "تاریخچه تست‌ها پاک شد."
+                                "events" -> "رخدادهای شبکه پاک شدند."
+                                else -> "رضایت M-Lab لغو شد."
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            message = "انجام عملیات ناموفق بود: ${e.message ?: "خطای حافظه"}"
                         }
                     }
                 }) { Text("تأیید", color = Danger) }
