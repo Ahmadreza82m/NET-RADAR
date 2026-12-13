@@ -77,7 +77,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     val publicEventCount = (outageFeed as? OutageFeedState.Loaded)?.events?.size ?: 0
     val operatorAlertCount = (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.alerts?.count { it.level != "normal" } ?: 0
     val totalPublicSignals = publicEventCount + operatorAlertCount
-    val publicDataAvailable = outageFeed is OutageFeedState.Loaded || networkAlertFeed is NetworkAlertFeedState.Loaded
+    val publicDataComplete = outageFeed is OutageFeedState.Loaded && networkAlertFeed is NetworkAlertFeedState.Loaded
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -258,7 +258,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             }
         }
         Spacer(Modifier.height(14.dp))
-        RegionalOutageMap(showSignal = totalPublicSignals > 0, eventCount = totalPublicSignals, dataAvailable = publicDataAvailable)
+        RegionalOutageMap(showSignal = totalPublicSignals > 0, eventCount = totalPublicSignals, dataComplete = publicDataComplete)
         Spacer(Modifier.height(14.dp))
         Text("هشدار شبکه‌های اپراتوری (ASN)", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text("مقایسه سیگنال‌های شبکه با خط مبنای IODA", color = Muted, fontSize = 9.sp)
