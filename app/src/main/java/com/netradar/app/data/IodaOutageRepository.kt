@@ -13,7 +13,8 @@ data class PublicOutageEvent(
     val location: String,
     val startedAt: Long,
     val durationSeconds: Long,
-    val score: Double
+    val score: Double,
+    val isOngoing: Boolean
 )
 
 data class PublicNetworkAlert(
@@ -149,14 +150,18 @@ class IodaOutageRepository(
                     if (!entityType.equals("country", true) || !entityCode.equals(countryCode, true)) continue
                     val start = item.optLong("from", item.optLong("start", 0L))
                     val untilTime = item.optLong("until", 0L)
-                    val duration = if (untilTime > 0L && start > 0L) (untilTime - start).coerceAtLeast(0L) else 0L
+                    val nowSeconds = System.currentTimeMillis() / 1000L
+                    val isOngoing = untilTime <= 0L || untilTime > nowSeconds
+                    val effectiveEnd = if (isOngoing) nowSeconds else untilTime
+                    val duration = if (start > 0L) (effectiveEnd - start).coerceAtLeast(0L) else 0L
                     add(PublicOutageEvent(
                         source = item.optString("datasource", "IODA"),
                         countryCode = entityCode,
                         location = item.optString("location_name", "ایران"),
                         startedAt = start,
                         durationSeconds = duration,
-                        score = item.optDouble("score", 0.0)
+                        score = item.optDouble("score", 0.0),
+                        isOngoing = isOngoing
                     ))
                 }
             }.sortedByDescending { it.startedAt }
