@@ -64,8 +64,6 @@ class SpeedTestEngine(private val endpoint: String = "https://speed.cloudflare.c
         c.useCaches = false
         c.setRequestProperty("Cache-Control", "no-cache")
         c.setRequestProperty("User-Agent", "NETRADAR-Android/1.0")
-        val code = c.responseCode
-        if (code !in 200..299) { c.disconnect(); error("سرور تست پاسخ HTTP $code داد") }
         return c
     }
 
