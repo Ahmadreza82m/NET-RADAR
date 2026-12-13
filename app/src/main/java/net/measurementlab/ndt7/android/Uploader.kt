@@ -31,6 +31,7 @@ internal class Uploader(
     private var startTime = 0L
     private var previous = 0L
     private var totalBytesSent = 0.0
+    private val maxUploadBytes = 250L * 1024L * 1024L
     private val gson = Gson()
     @Volatile private var socket: WebSocket? = null
     private val opened = CountDownLatch(1)
@@ -74,8 +75,9 @@ internal class Uploader(
     private fun createPayloads(ws: WebSocket) {
         val started = currentTimeInMicroseconds()
         var bytes = ByteString.of(*ByteArray(MIN_MESSAGE_SIZE))
-        while (currentTimeInMicroseconds() - started < MAX_RUN_TIME) {
+        while (currentTimeInMicroseconds() - started < MAX_RUN_TIME && totalBytesSent < maxUploadBytes) {
             bytes = PayloadTransformer.performDynamicTuning(bytes, ws.queueSize(), totalBytesSent)
+            if (totalBytesSent + bytes.size > maxUploadBytes) break
             if (ws.queueSize() + bytes.size < MAX_QUEUE_SIZE) {
                 if (!ws.send(bytes)) break
                 totalBytesSent += bytes.size
@@ -84,6 +86,7 @@ internal class Uploader(
             }
             updateProgress(ws)
         }
+        if (totalBytesSent >= maxUploadBytes) ws.close(1000, "NETRADAR upload data limit reached")
     }
 
     private fun updateProgress(ws: WebSocket) {
