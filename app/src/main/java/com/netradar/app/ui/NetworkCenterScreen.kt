@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
@@ -74,6 +75,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     var events by remember { mutableStateOf<List<NetworkEvent>>(emptyList()) }
     var eventsLoaded by remember { mutableStateOf(false) }
     var eventsError by remember { mutableStateOf<String?>(null) }
+    var eventsLoadJob by remember { mutableStateOf<Job?>(null) }
     var checking by remember { mutableStateOf(false) }
     var checkedAt by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -88,11 +90,15 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     val publicFetchedLabel = publicFetchedAt?.let { SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(it)) } ?: "—"
 
     fun loadEvents() {
-        scope.launch {
+        if (eventsLoadJob?.isActive == true) return
+        eventsLoadJob = scope.launch {
             eventsLoaded = false
             eventsError = null
             try {
-                events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } }
+                val latestEvents = withContext(Dispatchers.IO) {
+                    NetworkEventStore(context).use { it.recent(40) }
+                }
+                events = latestEvents
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -127,6 +133,12 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             }
             outageFeed = eventsResult
             networkAlertFeed = alertsResult
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            val reason = e.message ?: "ارتباط با منبع عمومی ناموفق بود."
+            outageFeed = OutageFeedState.Failed(reason)
+            networkAlertFeed = NetworkAlertFeedState.Failed(reason)
         } finally {
             loadingOutages = false
         }
