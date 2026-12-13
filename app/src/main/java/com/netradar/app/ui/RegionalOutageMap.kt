@@ -31,7 +31,7 @@ import org.json.JSONObject
 private data class RegionalShape(val code: String, val name: String, val paths: List<List<Pair<Float, Float>>>)
 
 @Composable
-fun RegionalOutageMap(showSignal: Boolean, eventCount: Int) {
+fun RegionalOutageMap(showSignal: Boolean, eventCount: Int, dataAvailable: Boolean) {
     val context = LocalContext.current
     val regions = remember(context) { loadRegionalShapes(context) }
     val transition = rememberInfiniteTransition(label = "mapPulse")
@@ -111,7 +111,14 @@ fun RegionalOutageMap(showSignal: Boolean, eventCount: Int) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Public, null, tint = Cyan, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (showSignal) "$eventCount رویداد/هشدار ثبت‌شده در داده‌های کشوری" else "بدون نشانگر هشدار در داده‌های دریافتی", color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                Text(
+                    when {
+                        showSignal -> "$eventCount رویداد/هشدار ثبت‌شده در داده‌های کشوری"
+                        dataAvailable -> "در داده‌های دریافت‌شده نشانگر هشدار ثبت نشده است"
+                        else -> "داده‌های اختلالات در دسترس نیستند"
+                    },
+                    color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f)
+                )
             }
             Spacer(Modifier.height(4.dp))
             Text("نشانگر فقط مرکز تقریبی ایران را مشخص می‌کند؛ داده‌های IODA در این نما دقت کشوری دارند، نه شهری.", color = Muted, fontSize = 9.sp, lineHeight = 14.sp)
