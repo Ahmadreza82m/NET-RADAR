@@ -14,7 +14,7 @@ internal object NdtMeasurementMath {
             squaredDeltaSum += delta * (value - mean)
         }
         if (!mean.isFinite() || mean <= 0.0) return -1.0
-        val result = sqrt(squaredDeltaSum / valid.size) / mean * 100.0
+        val result = sqrt((squaredDeltaSum / valid.size).coerceAtLeast(0.0)) / mean * 100.0
         return result.takeIf { it.isFinite() }?.coerceIn(0.0, 300.0) ?: 300.0
     }
 
