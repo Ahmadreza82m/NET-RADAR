@@ -215,9 +215,11 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             val reachable = probes.count { it.state != ProbeState.UNREACHABLE }
             val failed = probes.size - reachable
             val slow = probes.any { it.state == ProbeState.SLOW }
+            val serviceErrors = probes.count { it.state == ProbeState.SERVICE_ERROR }
             val (diagnosisTitle, diagnosisText, diagnosisColor, confidence) = when {
                 !network.connected -> Quadruple("اتصال شبکه برقرار نیست", "گوشی در حال حاضر شبکه فعالی گزارش نمی‌کند.", Danger, "اطمینان بالا")
-                reachable == probes.size && network.validated -> Quadruple("مقصدهای آزمایشی در دسترس‌اند", "در زمان بررسی، هر سه مقصد پاسخ داده‌اند؛ این نتیجه سلامت همه سرویس‌ها را تضمین نمی‌کند.", Good, "اطمینان متوسط")
+                reachable == probes.size && network.validated && serviceErrors == 0 -> Quadruple("مقصدهای آزمایشی در دسترس‌اند", "در زمان بررسی، هر سه مقصد پاسخ داده‌اند؛ این نتیجه سلامت همه سرویس‌ها را تضمین نمی‌کند.", Good, "اطمینان متوسط")
+                reachable == probes.size && network.validated && serviceErrors > 0 -> Quadruple("شبکه در دسترس است؛ بعضی سرورها خطا می‌دهند", "اتصال برقرار است، اما یک یا چند مقصد پاسخ HTTP خطای سرور داده‌اند. این مورد لزوماً اختلال اینترنت دستگاه نیست.", Warning, "اطمینان متوسط")
                 reachable == probes.size && !network.validated -> Quadruple("مقصدها پاسخ می‌دهند، اما اینترنت تأیید نشده", "سرویس‌های منتخب در دسترس‌اند، ولی اندروید اتصال اینترنت را تأیید نکرده؛ احتمال صفحه ورود شبکه یا محدودیت اعتبارسنجی وجود دارد.", Warning, "اطمینان متوسط")
                 reachable == 0 -> Quadruple("احتمال اختلال گسترده در مسیر این دستگاه", "هیچ‌یک از مقصدهای آزمایشی پاسخ نداده‌اند؛ این موضوع به‌تنهایی قطع سراسری اینترنت را اثبات نمی‌کند.", Danger, "اطمینان متوسط")
                 else -> Quadruple("دسترسی به اینترنت ناپایدار یا گزینشی است", "بعضی مقصدها پاسخ داده‌اند و بعضی ناموفق بوده‌اند؛ مشکل می‌تواند مقصد-محور یا مسیر-محور باشد.", Warning, "اطمینان متوسط")
@@ -236,7 +238,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                     Spacer(Modifier.height(4.dp))
                     Text(diagnosisText, color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text("$reachable مقصد از ${probes.size} مقصد پاسخ داده‌اند • $failed ناموفق${if (slow) " • پاسخ کند مشاهده شد" else ""}", color = TextPrimary, fontSize = 9.sp)
+                    Text("$reachable مقصد از ${probes.size} مقصد پاسخ داده‌اند • $failed ناموفق${if (slow) " • پاسخ کند" else ""}${if (serviceErrors > 0) " • $serviceErrors خطای سرور" else ""}", color = TextPrimary, fontSize = 9.sp)
                     Spacer(Modifier.height(6.dp))
                     val publicEvidence = when {
                         operatorAlertCount > 0 && publicEventCount > 0 -> "سیگنال عمومی IODA: $publicEventCount رخداد کشوری و $operatorAlertCount هشدار ASN در بازه اخیر."
