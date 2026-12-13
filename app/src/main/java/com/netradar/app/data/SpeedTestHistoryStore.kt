@@ -57,6 +57,7 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
             put("tcp_retransmission_pct", result.tcpRetransmissionPct)
         }
         writableDatabase.insertOrThrow("speed_tests", null, values)
+        writableDatabase.execSQL("DELETE FROM speed_tests WHERE id NOT IN (SELECT id FROM speed_tests ORDER BY tested_at DESC LIMIT 1000)")
     }
 
     fun clear() { writableDatabase.delete("speed_tests", null, null) }
