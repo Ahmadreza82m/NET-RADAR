@@ -89,18 +89,6 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     val publicFetchedAt = listOfNotNull((outageFeed as? OutageFeedState.Loaded)?.fetchedAt, (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.fetchedAt).maxOrNull()
     val publicFetchedLabel = publicFetchedAt?.let { SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(it)) } ?: "—"
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                monitorEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)
-                alertsEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ALERTS_ENABLED, true)
-                loadEvents()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
     fun loadEvents() {
         scope.launch {
             eventsLoaded = false
@@ -115,6 +103,18 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
                 eventsLoaded = true
             }
         }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                monitorEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)
+                alertsEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ALERTS_ENABLED, true)
+                loadEvents()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     suspend fun refreshPublicFeeds() {
