@@ -47,7 +47,7 @@ fun SettingsScreen() {
                 pendingAction = "tests"
             }
             HorizontalDivider(color = Color(0xFF29394E))
-            SettingsAction(Icons.Rounded.EventBusy, "پاک‌کردن رخدادهای شبکه", "گزارش قطعی‌ها و تغییرات اتصال را حذف می‌کند.") {
+            SettingsAction(Icons.Rounded.DeleteSweep, "پاک‌کردن رخدادهای شبکه", "گزارش قطعی‌ها و تغییرات اتصال را حذف می‌کند.") {
                 pendingAction = "events"
             }
         }
@@ -63,7 +63,7 @@ fun SettingsScreen() {
                 else message = "هنوز رضایت M-Lab ثبت نشده است؛ اولین بار که تست سرعت را اجرا کنید، توضیحات کامل نمایش داده می‌شود."
             }
             HorizontalDivider(color = Color(0xFF29394E))
-            SettingsAction(Icons.Rounded.Policy, "سیاست حریم خصوصی M-Lab", "نحوه جمع‌آوری و انتشار داده‌های تست.") {
+            SettingsAction(Icons.Rounded.Security, "سیاست حریم خصوصی M-Lab", "نحوه جمع‌آوری و انتشار داده‌های تست.") {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.measurementlab.net/privacy/")))
             }
         }
