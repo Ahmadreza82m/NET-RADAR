@@ -15,7 +15,11 @@ object NetworkQualityAnalyzer {
         val failed = results.size - reachable
         val slow = results.count { it.state == ProbeState.SLOW }
         val latencies = results.mapNotNull { it.latencyMs }.sorted()
-        val median = if (latencies.isEmpty()) 0L else latencies[latencies.size / 2]
+        val median = when {
+            latencies.isEmpty() -> 0L
+            latencies.size % 2 == 0 -> (latencies[latencies.size / 2 - 1] + latencies[latencies.size / 2]) / 2L
+            else -> latencies[latencies.size / 2]
+        }
         val degraded = failed >= 2 || slow >= 2 || median >= 1_800L
         return NetworkQualityAssessment(reachable, failed, slow, median, degraded)
     }
