@@ -47,11 +47,21 @@ class IodaOutageRepository(
             }
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             connection.disconnect()
-            val root = JSONObject(body)
+            val trimmed = body.trim()
+            val rootObject = if (trimmed.startsWith("{")) JSONObject(trimmed) else null
             val data = when {
-                root.has("data") && root.opt("data") is JSONArray -> root.getJSONArray("data")
-                root.has("events") && root.opt("events") is JSONArray -> root.getJSONArray("events")
+                trimmed.startsWith("[") -> JSONArray(trimmed)
+                rootObject?.opt("data") is JSONArray -> rootObject.getJSONArray("data")
+                rootObject?.opt("events") is JSONArray -> rootObject.getJSONArray("events")
+                rootObject?.opt("data") is JSONObject -> {
+                    val nested = rootObject.getJSONObject("data")
+                    nested.optJSONArray("events") ?: nested.optJSONArray("results") ?: JSONArray()
+                }
                 else -> JSONArray()
+            }
+            val apiError = rootObject?.optString("error").orEmpty()
+            if (apiError.isNotBlank() && apiError != "null") {
+                return@withContext OutageFeedState.Failed("خطای منبع IODA: $apiError")
             }
             val events = buildList {
                 for (i in 0 until data.length()) {
