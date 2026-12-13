@@ -22,6 +22,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class Uploader(
     private val callbacks: CallbackRegistry,
@@ -35,6 +37,8 @@ internal class Uploader(
     private val gson = Gson()
     @Volatile private var socket: WebSocket? = null
     private val opened = CountDownLatch(1)
+    private val finished = AtomicBoolean(false)
+    private val lockReleased = AtomicBoolean(false)
 
     override fun onOpen(webSocket: WebSocket, response: Response) {
         startTime = currentTimeInMicroseconds()
@@ -48,16 +52,13 @@ internal class Uploader(
     }
 
     override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-        val result = generateResponse(startTime, totalBytesSent - webSocket.queueSize(), NDTTest.TestType.UPLOAD)
-        callbacks.onFinishedCbk(result, if (code == 1000) null else Error(reason), NDTTest.TestType.UPLOAD)
-        releaseResources()
+        finish(if (code == 1000) null else Error(reason), webSocket)
         webSocket.close(1000, null)
     }
 
     override fun onFailure(webSocket: WebSocket, error: Throwable, response: Response?) {
         opened.countDown()
-        callbacks.onFinishedCbk(generateResponse(startTime, totalBytesSent - webSocket.queueSize(), NDTTest.TestType.UPLOAD), error, NDTTest.TestType.UPLOAD)
-        releaseResources()
+        finish(error, webSocket)
     }
 
     fun beginUpload(url: String, client: OkHttpClient?) {
@@ -65,31 +66,44 @@ internal class Uploader(
         socket = ws
         if (!opened.await(12, TimeUnit.SECONDS) || startTime == 0L) {
             ws.cancel()
+            finish(TimeoutException("NDT7 upload WebSocket handshake timed out."), ws)
             return
         }
         createPayloads(ws)
     }
 
-    fun cancel() { socket?.cancel(); releaseResources() }
+    fun cancel() {
+        socket?.cancel()
+        opened.countDown()
+        finish(java.util.concurrent.CancellationException("NDT7 upload cancelled."), socket)
+    }
 
     private fun createPayloads(ws: WebSocket) {
         val started = currentTimeInMicroseconds()
         var bytes = ByteString.of(*ByteArray(MIN_MESSAGE_SIZE))
-        while (currentTimeInMicroseconds() - started < MAX_RUN_TIME && totalBytesSent < maxUploadBytes) {
+        while (!finished.get() &&
+            currentTimeInMicroseconds() - started < MAX_RUN_TIME &&
+            totalBytesSent < maxUploadBytes
+        ) {
             bytes = PayloadTransformer.performDynamicTuning(bytes, ws.queueSize(), totalBytesSent)
             if (totalBytesSent + bytes.size > maxUploadBytes) {
                 ws.close(1000, "NETRADAR upload data limit reached")
                 break
             }
             if (ws.queueSize() + bytes.size < MAX_QUEUE_SIZE) {
-                if (!ws.send(bytes)) break
+                if (!ws.send(bytes)) {
+                    finish(IllegalStateException("NDT7 upload socket rejected data."), ws)
+                    break
+                }
                 totalBytesSent += bytes.size
             } else {
                 Thread.sleep(2)
             }
             updateProgress(ws)
         }
-        if (totalBytesSent >= maxUploadBytes) ws.close(1000, "NETRADAR upload data limit reached")
+        if (!finished.get() && totalBytesSent >= maxUploadBytes) {
+            ws.close(1000, "NETRADAR upload data limit reached")
+        }
     }
 
     private fun updateProgress(ws: WebSocket) {
@@ -100,8 +114,22 @@ internal class Uploader(
         }
     }
 
+    private fun finish(error: Throwable?, webSocket: WebSocket?) {
+        if (!finished.compareAndSet(false, true)) return
+        try {
+            val queuedBytes = webSocket?.queueSize() ?: 0L
+            callbacks.onFinishedCbk(
+                generateResponse(startTime, (totalBytesSent - queuedBytes).coerceAtLeast(0.0), NDTTest.TestType.UPLOAD),
+                error,
+                NDTTest.TestType.UPLOAD
+            )
+        } finally {
+            releaseResources()
+        }
+    }
+
     private fun releaseResources() {
-        runCatching { speedtestLock.release() }
+        if (lockReleased.compareAndSet(false, true)) runCatching { speedtestLock.release() }
         executor.shutdown()
     }
 }
