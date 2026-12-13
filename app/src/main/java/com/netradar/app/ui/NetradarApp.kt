@@ -150,8 +150,8 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
         Text("نمای کلی عملکرد", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickMetric("دانلود", latest?.downloadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Icons.Rounded.Download, Modifier.weight(1f))
-            QuickMetric("آپلود", latest?.uploadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Icons.Rounded.Upload, Modifier.weight(1f))
+            QuickMetric("دانلود", latest?.downloadMbps?.takeIf { it.isFinite() && it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "Mbps", Icons.Rounded.Download, Modifier.weight(1f))
+            QuickMetric("آپلود", latest?.uploadMbps?.takeIf { it.isFinite() && it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "Mbps", Icons.Rounded.Upload, Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
