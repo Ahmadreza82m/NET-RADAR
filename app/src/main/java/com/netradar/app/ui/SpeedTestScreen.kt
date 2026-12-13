@@ -14,12 +14,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.netradar.app.data.SpeedTestEngine
 import com.netradar.app.data.SpeedTestResult
+import com.netradar.app.data.SpeedTestHistoryStore
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.netradar.app.ui.theme.*
 import kotlinx.coroutines.launch
 
 @Composable
 fun SpeedTestScreen() {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var running by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
@@ -53,7 +58,9 @@ fun SpeedTestScreen() {
                         running = true; error = null; result = null
                         scope.launch {
                             try {
-                                result = SpeedTestEngine().run { stage = it }
+                                val completed = SpeedTestEngine().run { stage = it }
+                                withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.save(completed) } }
+                                result = completed
                                 stage = "اندازه‌گیری کامل شد"
                             } catch (e: Exception) {
                                 error = e.message ?: "خطا در اجرای تست"
