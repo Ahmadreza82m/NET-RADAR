@@ -70,6 +70,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     }
     var probes by remember { mutableStateOf<List<ProbeResult>>(emptyList()) }
     var events by remember { mutableStateOf<List<NetworkEvent>>(emptyList()) }
+    var eventsLoaded by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
     var checkedAt by remember { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -94,7 +95,11 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     }
 
     fun loadEvents() {
-        scope.launch { events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } } }
+        scope.launch {
+            eventsLoaded = false
+            events = withContext(Dispatchers.IO) { NetworkEventStore(context).use { it.recent(40) } }
+            eventsLoaded = true
+        }
     }
 
     suspend fun refreshPublicFeeds() {
@@ -309,7 +314,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             TextButton(onClick = { loadEvents() }) { Icon(Icons.Rounded.Refresh, null, tint = Cyan); Text("بروزرسانی", color = Cyan, fontSize = 10.sp) }
         }
         if (events.isEmpty()) {
-            Text("هنوز رخداد تغییری ثبت نشده است.", color = Muted, fontSize = 11.sp)
+            Text(if (eventsLoaded) "هنوز رخداد تغییری ثبت نشده است." else "در حال بارگذاری رخدادها…", color = Muted, fontSize = 11.sp)
         } else {
             events.forEach { EventCard(it) }
         }
