@@ -39,6 +39,26 @@ sealed class OutageFeedState {
     data class Failed(val message: String) : OutageFeedState()
 }
 
+private fun extractIodaRows(body: String, collectionKeys: List<String>): JSONArray {
+    val trimmed = body.trim()
+    if (trimmed.isEmpty()) throw IllegalStateException("پاسخ خالی از منبع IODA دریافت شد.")
+    if (trimmed.startsWith("[")) return JSONArray(trimmed)
+    if (!trimmed.startsWith("{")) throw IllegalStateException("قالب پاسخ IODA معتبر نیست.")
+
+    val root = JSONObject(trimmed)
+    val apiError = root.optString("error").orEmpty()
+    if (apiError.isNotBlank() && apiError != "null") {
+        throw IllegalStateException("خطای منبع IODA: $apiError")
+    }
+    val data = root.opt("data")
+    if (data is JSONArray) return data
+    if (data is JSONObject) {
+        for (key in collectionKeys) data.optJSONArray(key)?.let { return it }
+    }
+    for (key in collectionKeys) root.optJSONArray(key)?.let { return it }
+    throw IllegalStateException("ساختار پاسخ با قالب شناخته‌شده IODA مطابقت ندارد.")
+}
+
 class IodaOutageRepository(
     private val countryCode: String = "IR",
     private val baseUrl: String = "https://api.ioda.inetintel.cc.gatech.edu/v2"
@@ -63,22 +83,7 @@ class IodaOutageRepository(
                 return@withContext NetworkAlertFeedState.Failed("منبع هشدارهای IODA پاسخ HTTP $code داد.")
             }
             val body = activeConnection.inputStream.bufferedReader().use { it.readText() }
-            val trimmed = body.trim()
-            val root = if (trimmed.startsWith("{")) JSONObject(trimmed) else JSONObject()
-            val data = when {
-                trimmed.startsWith("[") -> JSONArray(trimmed)
-                root.opt("data") is JSONArray -> root.getJSONArray("data")
-                root.opt("data") is JSONObject -> {
-                    val nested = root.getJSONObject("data")
-                    nested.optJSONArray("alerts") ?: nested.optJSONArray("results") ?: JSONArray()
-                }
-                root.opt("alerts") is JSONArray -> root.getJSONArray("alerts")
-                else -> JSONArray()
-            }
-            val apiError = root.optString("error").orEmpty()
-            if (apiError.isNotBlank() && apiError != "null") {
-                return@withContext NetworkAlertFeedState.Failed("خطای منبع IODA: $apiError")
-            }
+            val data = extractIodaRows(body, listOf("alerts", "results"))
             val alerts = buildList {
                 for (i in 0 until data.length()) {
                     val item = data.optJSONObject(i) ?: continue
@@ -86,13 +91,14 @@ class IodaOutageRepository(
                     val codeValue = entity?.optString("code").orEmpty().ifBlank { item.optString("entityCode") }
                     val name = entity?.optString("name").orEmpty().ifBlank { if (codeValue.isBlank()) "شبکه نامشخص" else "AS$codeValue" }
                     val type = entity?.optString("type").orEmpty().ifBlank { item.optString("entityType", "asn") }
-                    if (!type.equals("asn", true)) continue
+                    val occurredAt = item.optLong("time", 0L)
+                    if (!type.equals("asn", true) || codeValue.isBlank() || occurredAt <= 0L) continue
                     add(PublicNetworkAlert(
                         asn = codeValue,
                         organization = name,
-                        source = item.optString("datasource", "IODA"),
+                        source = item.optString("datasource", "IODA").ifBlank { "IODA" },
                         level = item.optString("level", "unknown").lowercase(),
-                        occurredAt = item.optLong("time", 0L),
+                        occurredAt = occurredAt,
                         currentValue = item.optDouble("value", 0.0).takeIf { it.isFinite() } ?: 0.0,
                         baselineValue = item.optDouble("historyValue", 0.0).takeIf { it.isFinite() } ?: 0.0,
                         condition = item.optString("condition", "")
@@ -129,22 +135,7 @@ class IodaOutageRepository(
                 return@withContext OutageFeedState.Failed("منبع IODA پاسخ HTTP $code داد.")
             }
             val body = activeConnection.inputStream.bufferedReader().use { it.readText() }
-            val trimmed = body.trim()
-            val root = if (trimmed.startsWith("{")) JSONObject(trimmed) else JSONObject()
-            val data = when {
-                trimmed.startsWith("[") -> JSONArray(trimmed)
-                root.opt("data") is JSONArray -> root.getJSONArray("data")
-                root.opt("events") is JSONArray -> root.getJSONArray("events")
-                root.opt("data") is JSONObject -> {
-                    val nested = root.getJSONObject("data")
-                    nested.optJSONArray("events") ?: nested.optJSONArray("results") ?: JSONArray()
-                }
-                else -> JSONArray()
-            }
-            val apiError = root.optString("error").orEmpty()
-            if (apiError.isNotBlank() && apiError != "null") {
-                return@withContext OutageFeedState.Failed("خطای منبع IODA: $apiError")
-            }
+            val data = extractIodaRows(body, listOf("events", "results"))
             val events = buildList {
                 for (i in 0 until data.length()) {
                     val item = data.optJSONObject(i) ?: continue
@@ -154,7 +145,8 @@ class IodaOutageRepository(
                     // Never invent a country identity when the source omits its entity metadata.
                     if (!entityType.equals("country", true) || !entityCode.equals(countryCode, true)) continue
                     val start = item.optLong("from", item.optLong("start", 0L))
-                    val untilTime = item.optLong("until", 0L)
+                    if (start <= 0L) continue
+                    val untilTime = item.optLong("until", 0L).takeIf { it > 0L } ?: 0L
                     val nowSeconds = System.currentTimeMillis() / 1000L
                     val isOngoing = if (untilTime > 0L) untilTime > nowSeconds else null
                     val effectiveEnd = if (isOngoing == true) nowSeconds else untilTime
