@@ -5,6 +5,11 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -19,8 +24,11 @@ data class NetworkSnapshot(
 )
 
 class NetworkMonitor(context: Context) : AutoCloseable {
-    private val manager = context.getSystemService(ConnectivityManager::class.java)
-    private val _state = MutableStateFlow(readSnapshot())
+    private val appContext = context.applicationContext
+    private val manager = appContext.getSystemService(ConnectivityManager::class.java)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var previous = readSnapshot()
+    private val _state = MutableStateFlow(previous)
     val state = _state.asStateFlow()
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
@@ -30,14 +38,38 @@ class NetworkMonitor(context: Context) : AutoCloseable {
     }
 
     init {
-        runCatching {
-            manager.registerNetworkCallback(NetworkRequest.Builder().build(), callback)
-        }
+        runCatching { manager.registerNetworkCallback(NetworkRequest.Builder().build(), callback) }
     }
 
-    override fun close() { runCatching { manager.unregisterNetworkCallback(callback) } }
+    override fun close() {
+        runCatching { manager.unregisterNetworkCallback(callback) }
+        ioScope.cancel()
+    }
 
-    private fun refresh() { _state.value = readSnapshot() }
+    private fun refresh() {
+        val current = readSnapshot()
+        val old = previous
+        previous = current
+        _state.value = current
+        val event = when {
+            !old.connected && current.connected -> NetworkEventType.CONNECTED
+            old.connected && !current.connected -> NetworkEventType.DISCONNECTED
+            !old.validated && current.validated -> NetworkEventType.INTERNET_RESTORED
+            old.validated && !current.validated -> NetworkEventType.INTERNET_LOST
+            old.kind != current.kind -> NetworkEventType.NETWORK_CHANGED
+            else -> null
+        }
+        if (event != null) {
+            val detail = when (event) {
+                NetworkEventType.CONNECTED -> "اتصال شبکه برقرار شد."
+                NetworkEventType.DISCONNECTED -> "اتصال شبکه قطع شد."
+                NetworkEventType.INTERNET_RESTORED -> "دسترسی اینترنت دوباره تأیید شد."
+                NetworkEventType.INTERNET_LOST -> "اینترنت روی شبکه فعال تأیید نمی‌شود."
+                NetworkEventType.NETWORK_CHANGED -> "نوع اتصال از ${old.label} به ${current.label} تغییر کرد."
+            }
+            ioScope.launch { runCatching { NetworkEventStore(appContext).use { it.record(event, current, detail) } } }
+        }
+    }
 
     @Suppress("DEPRECATION")
     private fun readSnapshot(): NetworkSnapshot {
