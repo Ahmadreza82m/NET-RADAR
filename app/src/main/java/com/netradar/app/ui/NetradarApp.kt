@@ -79,9 +79,12 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
     val context = LocalContext.current
     var latest by remember { mutableStateOf<SpeedTestResult?>(null) }
     var latestLoaded by remember { mutableStateOf(false) }
+    var latestLoadError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         try {
             latest = withContext(Dispatchers.IO) { SpeedTestHistoryStore(context).use { it.recent(1).firstOrNull() } }
+        } catch (e: Exception) {
+            latestLoadError = e.message ?: "خواندن آخرین نتیجه ناموفق بود."
         } finally {
             latestLoaded = true
         }
@@ -165,7 +168,7 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text(if (!latestLoaded) "در حال بارگذاری تاریخچه…" else if (latest == null) "هنوز تستی ثبت نشده است" else "آخرین نتیجه ذخیره‌شده نمایش داده می‌شود", color = Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
+        Text(latestLoadError ?: if (!latestLoaded) "در حال بارگذاری تاریخچه…" else if (latest == null) "هنوز تستی ثبت نشده است" else "آخرین نتیجه ذخیره‌شده نمایش داده می‌شود", color = if (latestLoadError != null) Warning else Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
     }
 }
 
