@@ -10,16 +10,18 @@ data class SpeedTestResult(val downloadMbps: Double, val uploadMbps: Double, val
 
 class SpeedTestEngine(private val endpoint: String = "https://speed.cloudflare.com") {
     suspend fun run(onStage: (String) -> Unit): SpeedTestResult = withContext(Dispatchers.IO) {
-        onStage("در حال سنجش تأخیر")
+        publish(onStage, "در حال سنجش تأخیر")
         val samples = (1..5).map { latencySample() }
         val ping = samples.average()
         val jitter = samples.zipWithNext { a, b -> abs(a - b) }.average()
-        onStage("در حال اندازه‌گیری دانلود")
+        publish(onStage, "در حال اندازه‌گیری دانلود")
         val download = download(5_000_000L)
-        onStage("در حال اندازه‌گیری آپلود")
+        publish(onStage, "در حال اندازه‌گیری آپلود")
         val upload = upload(1_000_000)
         SpeedTestResult(download, upload, ping, jitter)
     }
+
+    private suspend fun publish(callback: (String) -> Unit, value: String) = withContext(Dispatchers.Main) { callback(value) }
 
     private fun latencySample(): Double {
         val start = System.nanoTime()
