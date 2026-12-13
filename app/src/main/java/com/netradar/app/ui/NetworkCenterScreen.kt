@@ -92,6 +92,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 monitorEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ENABLED, false)
+                alertsEnabled = monitorPrefs.getBoolean(NetworkMonitoringService.KEY_ALERTS_ENABLED, true)
                 loadEvents()
             }
         }
