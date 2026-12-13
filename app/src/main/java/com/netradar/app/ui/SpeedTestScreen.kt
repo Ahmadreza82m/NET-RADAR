@@ -145,6 +145,18 @@ fun SpeedTestScreen() {
         Spacer(Modifier.height(14.dp))
         SpeedLiveChart(liveSamples, running)
         Spacer(Modifier.height(12.dp))
+        if (result != null) {
+            val totalBytes = result!!.downloadBytes + result!!.uploadBytes
+            Surface(color = Color(0xFF11283A), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(13.dp)) {
+                    Text("حجم داده آزمایشی", color = Muted, fontSize = 9.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text("دانلود ${formatDataVolume(result!!.downloadBytes)}  •  آپلود ${formatDataVolume(result!!.uploadBytes)}", color = TextPrimary, fontSize = 10.sp)
+                    Text("مجموع ${formatDataVolume(totalBytes)}", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
         Text("سرور اندازه‌گیری: ${result?.serverLocation ?: "—"}${result?.serverHost?.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""}", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth())
         if (result?.uploadMetricSource == "client-estimate") {
             Text("توجه: سرور آمار نهایی آپلود را نفرستاد؛ عدد آپلود از سمت دستگاه تخمین زده شده است.", color = Warning, fontSize = 9.sp)
@@ -226,6 +238,11 @@ fun SpeedTestScreen() {
             }
         )
     }
+}
+
+private fun formatDataVolume(bytes: Long): String {
+    val megabytes = bytes / 1_000_000.0
+    return if (megabytes >= 1.0) "%.1f MB".format(megabytes) else "%.0f KB".format(bytes / 1_000.0)
 }
 
 @Composable
