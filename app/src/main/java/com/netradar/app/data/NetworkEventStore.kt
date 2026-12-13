@@ -47,7 +47,7 @@ class NetworkEventStore(context: Context) : SQLiteOpenHelper(context, "netradar_
         readableDatabase.query(
             "network_events",
             arrayOf("id", "type", "network_label", "detail", "occurred_at"),
-            null, null, null, null, "occurred_at DESC, id DESC", limit.toString()
+            null, null, null, null, "occurred_at DESC, id DESC", limit.coerceIn(1, 2000).toString()
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val type = runCatching { NetworkEventType.valueOf(cursor.getString(1)) }.getOrDefault(NetworkEventType.NETWORK_CHANGED)
