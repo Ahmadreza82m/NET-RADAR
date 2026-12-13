@@ -31,7 +31,7 @@ import org.json.JSONObject
 private data class RegionalShape(val code: String, val name: String, val paths: List<List<Pair<Float, Float>>>)
 
 @Composable
-fun RegionalOutageMap(showSignal: Boolean, eventCount: Int, dataAvailable: Boolean) {
+fun RegionalOutageMap(showSignal: Boolean, eventCount: Int, dataComplete: Boolean) {
     val context = LocalContext.current
     val regions = remember(context) { loadRegionalShapes(context) }
     val transition = rememberInfiniteTransition(label = "mapPulse")
@@ -113,9 +113,9 @@ fun RegionalOutageMap(showSignal: Boolean, eventCount: Int, dataAvailable: Boole
                 Spacer(Modifier.width(6.dp))
                 Text(
                     when {
-                        showSignal -> "$eventCount رویداد/هشدار ثبت‌شده در داده‌های کشوری"
-                        dataAvailable -> "در داده‌های دریافت‌شده نشانگر هشدار ثبت نشده است"
-                        else -> "داده‌های اختلالات در دسترس نیستند"
+                        showSignal -> "$eventCount رویداد/هشدار در منابع دریافت‌شده"
+                        dataComplete -> "در داده‌های دریافت‌شده نشانگر هشدار ثبت نشده است"
+                        else -> "داده‌های عمومی کامل دریافت نشده‌اند"
                     },
                     color = TextPrimary, fontSize = 10.sp, modifier = Modifier.weight(1f)
                 )
