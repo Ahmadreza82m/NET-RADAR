@@ -93,7 +93,9 @@ abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.
     private fun startDownload(url: String, service: ExecutorService, lock: Semaphore) {
         if (!lock.tryAcquire(20, TimeUnit.SECONDS)) error("Timed out waiting to start download.")
         val registry = CallbackRegistry(this::onDownloadProgress, this::onMeasurementDownloadProgress, this::onFinished)
-        downloader = Downloader(registry, service, lock).also { it.beginDownload(url, httpClient) }
+        val separator = if (url.contains("?")) "&" else "?"
+        val cappedUrl = url + separator + "early_exit=250"
+        downloader = Downloader(registry, service, lock).also { it.beginDownload(cappedUrl, httpClient) }
     }
 
     private fun startUpload(url: String, service: ExecutorService, lock: Semaphore) {
