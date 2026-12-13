@@ -22,7 +22,7 @@
 ### Network monitoring
 
 1. `NetradarApplication` owns one shared `NetworkMonitor` instance.
-2. Android `ConnectivityManager` callbacks update a `StateFlow` and record connectivity transitions.
+2. Android `ConnectivityManager` callbacks update a `StateFlow`; the foreground service records connectivity and internet-validation transitions to the local event log.
 3. When the user enables monitoring, the foreground service performs three HTTPS destination checks every two minutes.
 4. `NetworkQualityAnalyzer` classifies only the observed destination responses; it does not claim that a single device proves a nationwide outage.
 5. Only quality-state transitions are written to the local event log.
