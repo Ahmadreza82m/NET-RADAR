@@ -158,7 +158,12 @@ class IodaOutageRepository(
                     val nowSeconds = System.currentTimeMillis() / 1000L
                     val isOngoing = if (untilTime > 0L) untilTime > nowSeconds else null
                     val effectiveEnd = if (isOngoing == true) nowSeconds else untilTime
-                    val duration = if (start > 0L && untilTime > 0L) (effectiveEnd - start).coerceAtLeast(0L) else 0L
+                    val sourceDuration = item.optLong("duration", 0L)
+                    val duration = when {
+                        sourceDuration > 0L -> sourceDuration
+                        start > 0L && untilTime > 0L -> (effectiveEnd - start).coerceAtLeast(0L)
+                        else -> 0L
+                    }
                     add(PublicOutageEvent(
                         source = item.optString("datasource", "IODA"),
                         countryCode = entityCode,
