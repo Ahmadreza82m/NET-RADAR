@@ -62,8 +62,8 @@ object MlabNdt7Engine {
                 val previous = lastDownloadProgressAt.get()
                 if (now - previous >= 180L && lastDownloadProgressAt.compareAndSet(previous, now)) {
                     val speed = intervalMbps(clientResponse, lastDownloadBytes, lastDownloadElapsed)
-                    if (speed > 0.0) downloadSpeeds.add(speed)
-                    if (!completed.isCompleted) mainHandler.post {
+                    if (speed.isFinite() && speed > 0.0) downloadSpeeds.add(speed)
+                    if (speed.isFinite() && speed > 0.0 && !completed.isCompleted) mainHandler.post {
                         if (!completed.isCompleted) {
                             onStage("سرعت لحظه‌ای دانلود: %.1f Mbps".format(speed))
                             onProgress(SpeedTestProgress(SpeedDirection.DOWNLOAD, speed, now - startedAt))
@@ -77,8 +77,8 @@ object MlabNdt7Engine {
                 val previous = lastUploadProgressAt.get()
                 if (now - previous >= 180L && lastUploadProgressAt.compareAndSet(previous, now)) {
                     val speed = intervalMbps(clientResponse, lastUploadBytes, lastUploadElapsed)
-                    if (speed > 0.0) uploadSpeeds.add(speed)
-                    if (!completed.isCompleted) mainHandler.post {
+                    if (speed.isFinite() && speed > 0.0) uploadSpeeds.add(speed)
+                    if (speed.isFinite() && speed > 0.0 && !completed.isCompleted) mainHandler.post {
                         if (!completed.isCompleted) {
                             onStage("تخمین لحظه‌ای آپلود: %.1f Mbps".format(speed))
                             onProgress(SpeedTestProgress(SpeedDirection.UPLOAD, speed, now - startedAt))
