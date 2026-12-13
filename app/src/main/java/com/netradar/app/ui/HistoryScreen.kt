@@ -134,7 +134,13 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
     }
 }
 
-private fun safeByteTotal(first: Long, second: Long): Long {\n    val a = first.coerceAtLeast(0L)\n    val b = second.coerceAtLeast(0L)\n    return if (Long.MAX_VALUE - a < b) Long.MAX_VALUE else a + b\n}\n\nprivate fun formatHistoryBytes(bytes: Long): String {
+private fun safeByteTotal(first: Long, second: Long): Long {
+    val a = first.coerceAtLeast(0L)
+    val b = second.coerceAtLeast(0L)
+    return if (Long.MAX_VALUE - a < b) Long.MAX_VALUE else a + b
+}
+
+private fun formatHistoryBytes(bytes: Long): String {
     val safeBytes = bytes.coerceAtLeast(0L)
     val mb = safeBytes / 1_000_000.0
     return if (mb >= 1.0) "%.1f MB".format(mb) else "%.0f KB".format(safeBytes / 1_000.0)
