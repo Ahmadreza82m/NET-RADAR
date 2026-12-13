@@ -80,6 +80,8 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
     val operatorAlertCount = (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.alerts?.count { it.level != "normal" } ?: 0
     val totalPublicSignals = publicEventCount + operatorAlertCount
     val publicDataComplete = outageFeed is OutageFeedState.Loaded && networkAlertFeed is NetworkAlertFeedState.Loaded
+    val publicFetchedAt = listOfNotNull((outageFeed as? OutageFeedState.Loaded)?.fetchedAt, (networkAlertFeed as? NetworkAlertFeedState.Loaded)?.fetchedAt).maxOrNull()
+    val publicFetchedLabel = publicFetchedAt?.let { SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(it)) } ?: "—"
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -247,6 +249,7 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             Column(Modifier.weight(1f)) {
                 Text("گزارش اختلالات عمومی • ایران", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text("منبع مستقل: IODA / Georgia Tech", color = Muted, fontSize = 9.sp)
+                Text("آخرین دریافت موفق: $publicFetchedLabel", color = Muted, fontSize = 9.sp)
             }
             TextButton(onClick = {
                 scope.launch { refreshPublicFeeds() }
