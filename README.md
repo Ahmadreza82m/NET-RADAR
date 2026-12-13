@@ -12,7 +12,8 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 - Offline regional outage map built from simplified Natural Earth country boundaries.
 - Native M-Lab NDT7 download/upload testing, nearest-server discovery, server-side upload measurement, TCP RTT samples and local result history.
 - Per-direction transfer cap of 250 MB to reduce unexpected mobile-data usage.
-- Local SQLite history and a custom performance trend chart.
+- Local SQLite history, transfer-volume accounting and a custom performance trend chart.
+- Real-time download/upload throughput chart during NDT7 runs.
 - Settings for clearing local records and revoking M-Lab measurement consent.
 - Dark navy/cyan visual system and custom speedometer.
 
