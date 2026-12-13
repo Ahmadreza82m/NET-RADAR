@@ -22,7 +22,8 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 - Speed tests use Measurement Lab (M-Lab). M-Lab collects the public IP address, test timestamp and technical measurement data, and publishes test data publicly and indefinitely. NETRADAR asks for explicit consent before the first NDT7 test. See https://www.measurementlab.net/privacy/.
 - Device history and network events are stored locally by NETRADAR.
 - IODA and diagnostic probe requests use HTTPS; the destination services can observe the public IP used for each request.
-- Public outage data is informational; an empty feed or unavailable source must not be interpreted as proof that the network is healthy.
+- Public outage data is informational and country/ASN-level; it is not a city-level live outage map. An empty feed or unavailable source must not be interpreted as proof that the network is healthy.
+- Manual connectivity diagnostics send small HTTPS requests to Cloudflare, Google and Quad9; those services can observe the device public IP address.
 
 ## Technology
 
