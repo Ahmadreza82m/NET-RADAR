@@ -121,7 +121,7 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
                         Text(network.label, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                         Text(if (network.validated) "دسترسی اینترنت تأیید شده" else if (network.connected) "اتصال برقرار؛ اینترنت تأیید نشده" else "هیچ شبکه فعالی شناسایی نشد", color = Muted, fontSize = 11.sp)
                     }
-                    Icon(Icons.Rounded.ChevronRight, null, tint = Muted)
+                    Icon(Icons.Rounded.ChevronLeft, null, tint = Muted)
                 }
                 Spacer(Modifier.height(18.dp))
                 HorizontalDivider(color = Color(0xFF26364B))
