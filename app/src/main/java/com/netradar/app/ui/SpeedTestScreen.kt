@@ -162,6 +162,15 @@ fun SpeedTestScreen() {
                 Text("NDT7 از نزدیک‌ترین سرور M-Lab استفاده می‌کند. سقف انتقال هر جهت ۲۵۰ مگابایت است؛ نتایج فنی در مجموعه‌داده عمومی M-Lab ثبت می‌شوند.", color = Muted, fontSize = 10.sp)
             }
         }
+        if (hasMlabConsent) {
+            TextButton(
+                onClick = {
+                    context.getSharedPreferences("netradar_privacy", 0).edit().remove("mlab_ndt7_consent").apply()
+                    hasMlabConsent = false
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            ) { Text("لغو رضایت اشتراک‌گذاری داده‌های تست", color = Muted, fontSize = 10.sp) }
+        }
     }
 
     if (showPrivacyConsent) {
