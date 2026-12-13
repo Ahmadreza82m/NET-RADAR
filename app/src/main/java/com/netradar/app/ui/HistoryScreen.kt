@@ -114,31 +114,34 @@ private fun HistoryCard(item: SpeedTestResult) {
             Text("سرور: ${item.serverLocation}", color = Muted, fontSize = 9.sp)
             if (item.uploadMetricSource == "client-estimate") Text("آپلود: تخمین سمت دستگاه", color = Warning, fontSize = 9.sp)
             Spacer(Modifier.height(11.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                HistoryValue("دانلود", item.downloadMbps, "Mbps")
-                HistoryValue("آپلود", item.uploadMbps, "Mbps")
-                HistoryValue("RTT پایه", item.pingMs.takeIf { it > 0.0 } ?: -1.0, "ms")
-                HistoryValue("جیتر", item.jitterMs.takeIf { it > 0.0 } ?: -1.0, "ms")
+            Row(Modifier.fillMaxWidth()) {
+                HistoryValue("دانلود", item.downloadMbps, "Mbps", Modifier.weight(1f))
+                HistoryValue("آپلود", item.uploadMbps, "Mbps", Modifier.weight(1f))
+                HistoryValue("RTT پایه", item.pingMs.takeIf { it > 0.0 } ?: -1.0, "ms", Modifier.weight(1f))
+                HistoryValue("جیتر", item.jitterMs.takeIf { it > 0.0 } ?: -1.0, "ms", Modifier.weight(1f))
             }
             Spacer(Modifier.height(12.dp))
             HorizontalDivider(color = Color(0xFF29394E))
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                HistoryValue("تأخیر زیر بار دانلود", item.downloadLatencyMs.takeIf { it > 0.0 } ?: -1.0, "ms")
-                HistoryValue("تأخیر زیر بار آپلود", item.uploadLatencyMs.takeIf { it > 0.0 } ?: -1.0, "ms")
-                HistoryValue("افزایش دانلود", if (item.pingMs > 0.0) item.downloadBufferbloatMs else -1.0, "ms")
-                HistoryValue("افزایش آپلود", if (item.pingMs > 0.0) item.uploadBufferbloatMs else -1.0, "ms")
+            Row(Modifier.fillMaxWidth()) {
+                HistoryValue("تأخیر زیر بار دانلود", item.downloadLatencyMs.takeIf { it > 0.0 } ?: -1.0, "ms", Modifier.weight(1f))
+                HistoryValue("تأخیر زیر بار آپلود", item.uploadLatencyMs.takeIf { it > 0.0 } ?: -1.0, "ms", Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
-            HistoryValue("بازارسال TCP", item.tcpRetransmissionPct, "%")
+            Row(Modifier.fillMaxWidth()) {
+                HistoryValue("افزایش دانلود", if (item.pingMs > 0.0) item.downloadBufferbloatMs else -1.0, "ms", Modifier.weight(1f))
+                HistoryValue("افزایش آپلود", if (item.pingMs > 0.0) item.uploadBufferbloatMs else -1.0, "ms", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+            HistoryValue("بازارسال TCP", item.tcpRetransmissionPct, "%", Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun HistoryValue(label: String, value: Double, unit: String) {
-    Column {
-        Text(label, color = Muted, fontSize = 9.sp)
+private fun HistoryValue(label: String, value: Double, unit: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, color = Muted, fontSize = 9.sp, maxLines = 2, lineHeight = 11.sp)
         Spacer(Modifier.height(4.dp))
         Text(if (value < 0.0) "—" else "%.1f".format(value), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text(unit, color = Muted, fontSize = 8.sp)
