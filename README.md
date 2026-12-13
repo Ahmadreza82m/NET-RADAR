@@ -8,8 +8,10 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 - Persistent local event log for network changes and internet loss/restoration.
 - Optional foreground monitoring service with a persistent notification.
 - Multi-destination HTTPS reachability diagnostics.
-- Country-level public outage event feed from IODA (Iran is the initial region).
-- Native M-Lab NDT7 download/upload testing, server discovery, TCP RTT samples and local result history.
+- Country-level public outage events and ASN-level operator-network alerts from IODA (Iran is the initial region).
+- Offline regional outage map built from simplified Natural Earth country boundaries.
+- Native M-Lab NDT7 download/upload testing, nearest-server discovery, server-side upload measurement, TCP RTT samples and local result history.
+- Per-direction transfer cap of 250 MB to reduce unexpected mobile-data usage.
 - Local SQLite history and a custom performance trend chart.
 - Dark navy/cyan visual system and custom speedometer.
 
@@ -30,6 +32,11 @@ A native Android network-intelligence app built with Kotlin and Jetpack Compose.
 ## Build status
 
 The source implementation is in progress. A verified Android build and device test have not yet been completed. GitHub Actions and APK release workflows are intentionally deferred until implementation, integration and manual verification are complete.
+
+## Data attribution
+
+- Outage events and network alerts: IODA, Georgia Tech.
+- Regional country boundaries: Natural Earth (public-domain geographic data).
 
 ## Third-party code
 
