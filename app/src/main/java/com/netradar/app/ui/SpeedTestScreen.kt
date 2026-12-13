@@ -165,14 +165,18 @@ fun SpeedTestScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ResultTile("آپلود", result?.uploadMbps?.let { "%.1f".format(it) } ?: "—", "Mbps", Modifier.weight(1f))
             ResultTile("RTT پایه", result?.pingMs?.takeIf { it > 0.0 }?.let { "%.0f".format(it) } ?: "—", "ms", Modifier.weight(1f))
-            ResultTile("جیتر", result?.jitterMs?.takeIf { it > 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Modifier.weight(1f))
+            ResultTile("جیتر", result?.jitterMs?.takeIf { it >= 0.0 }?.let { "%.1f".format(it) } ?: "—", "ms", Modifier.weight(1f))
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("تأخیر هنگام بارگذاری", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            val delta = maxOf(result?.downloadBufferbloatMs ?: 0.0, result?.uploadBufferbloatMs ?: 0.0)
+            val deltas = listOfNotNull(
+                result?.downloadBufferbloatMs?.takeIf { it >= 0.0 },
+                result?.uploadBufferbloatMs?.takeIf { it >= 0.0 }
+            )
+            val delta = deltas.maxOrNull() ?: -1.0
             val grade = when {
-                result == null || result.pingMs <= 0.0 -> "—"
+                result == null || result.pingMs <= 0.0 || delta < 0.0 -> "—"
                 delta < 15 -> "خوب"
                 delta < 40 -> "متوسط"
                 delta < 100 -> "بالا"
