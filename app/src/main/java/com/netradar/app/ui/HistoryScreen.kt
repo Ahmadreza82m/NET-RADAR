@@ -113,7 +113,8 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
                 fun makePath(selector: (SpeedTestResult) -> Double): Pair<Path, List<Offset>> {
                     val points = data.mapIndexed { index, item ->
                         val x = if (data.size == 1) (left + right) / 2f else left + (right - left) * index / (data.size - 1).toFloat()
-                        val metric = selector(item).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0\n                        val y = bottom - (bottom - top) * (metric / maximum).toFloat().coerceIn(0f, 1f)
+                        val metric = selector(item).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                        val y = bottom - (bottom - top) * (metric / maximum).toFloat().coerceIn(0f, 1f)
                         Offset(x, y)
                     }
                     val path = Path()
@@ -134,7 +135,8 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
 }
 
 private fun formatHistoryBytes(bytes: Long): String {
-    val safeBytes = bytes.coerceAtLeast(0L)\n    val mb = safeBytes / 1_000_000.0
+    val safeBytes = bytes.coerceAtLeast(0L)
+    val mb = safeBytes / 1_000_000.0
     return if (mb >= 1.0) "%.1f MB".format(mb) else "%.0f KB".format(safeBytes / 1_000.0)
 }
 
