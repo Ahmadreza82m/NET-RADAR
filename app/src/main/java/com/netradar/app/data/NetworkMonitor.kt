@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -28,6 +30,7 @@ class NetworkMonitor(context: Context) : AutoCloseable {
     private val manager = appContext.getSystemService(ConnectivityManager::class.java)
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stateLock = Any()
+    private val eventWriteMutex = Mutex()
     private var previous = readSnapshot()
     private val _state = MutableStateFlow(previous)
     val state = _state.asStateFlow()
@@ -79,7 +82,9 @@ class NetworkMonitor(context: Context) : AutoCloseable {
                 NetworkEventType.QUALITY_RECOVERED -> "کیفیت پاسخ‌گویی مقصدهای آزمایشی بهبود یافته است."
             }
             ioScope.launch {
-                runCatching { NetworkEventStore(appContext).use { it.record(event, current, detail) } }
+                eventWriteMutex.withLock {
+                    runCatching { NetworkEventStore(appContext).use { it.record(event, current, detail) } }
+                }
             }
         }
     }
