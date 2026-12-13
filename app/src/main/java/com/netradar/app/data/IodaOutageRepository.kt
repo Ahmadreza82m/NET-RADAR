@@ -18,6 +18,22 @@ data class PublicOutageEvent(
     val isOngoing: Boolean get() = durationSeconds <= 0L
 }
 
+data class PublicNetworkAlert(
+    val asn: String,
+    val organization: String,
+    val source: String,
+    val level: String,
+    val occurredAt: Long,
+    val currentValue: Double,
+    val baselineValue: Double,
+    val condition: String
+)
+
+sealed class NetworkAlertFeedState {
+    data class Loaded(val alerts: List<PublicNetworkAlert>, val fetchedAt: Long) : NetworkAlertFeedState()
+    data class Failed(val message: String) : NetworkAlertFeedState()
+}
+
 sealed class OutageFeedState {
     data class Loaded(val events: List<PublicOutageEvent>, val fetchedAt: Long) : OutageFeedState()
     data class Failed(val message: String) : OutageFeedState()
@@ -27,6 +43,65 @@ class IodaOutageRepository(
     private val countryCode: String = "IR",
     private val baseUrl: String = "https://api.ioda.inetintel.cc.gatech.edu/v2"
 ) {
+
+    suspend fun fetchNetworkAlerts(days: Int = 7): NetworkAlertFeedState = withContext(Dispatchers.IO) {
+        try {
+            val until = System.currentTimeMillis() / 1000
+            val from = until - days.coerceIn(1, 31) * 86_400L
+            val url = "$baseUrl/outages/alerts?entityType=asn&relatedTo=country/$countryCode&from=$from&until=$until&limit=100"
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 12_000
+                readTimeout = 18_000
+                useCaches = false
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "NETRADAR-Android/1.0 (personal network diagnostics)")
+            }
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                connection.disconnect()
+                return@withContext NetworkAlertFeedState.Failed("منبع هشدارهای IODA پاسخ HTTP $code داد.")
+            }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            connection.disconnect()
+            val trimmed = body.trim()
+            val root = if (trimmed.startsWith("{")) JSONObject(trimmed) else JSONObject()
+            val data = when {
+                trimmed.startsWith("[") -> JSONArray(trimmed)
+                root.opt("data") is JSONArray -> root.getJSONArray("data")
+                root.opt("alerts") is JSONArray -> root.getJSONArray("alerts")
+                else -> JSONArray()
+            }
+            val apiError = root.optString("error").orEmpty()
+            if (apiError.isNotBlank() && apiError != "null") {
+                return@withContext NetworkAlertFeedState.Failed("خطای منبع IODA: $apiError")
+            }
+            val alerts = buildList {
+                for (i in 0 until data.length()) {
+                    val item = data.optJSONObject(i) ?: continue
+                    val entity = item.optJSONObject("entity")
+                    val codeValue = entity?.optString("code").orEmpty().ifBlank { item.optString("entityCode") }
+                    val name = entity?.optString("name").orEmpty().ifBlank { "AS$codeValue" }
+                    val type = entity?.optString("type").orEmpty().ifBlank { item.optString("entityType", "asn") }
+                    if (!type.equals("asn", true)) continue
+                    add(PublicNetworkAlert(
+                        asn = codeValue,
+                        organization = name,
+                        source = item.optString("datasource", "IODA"),
+                        level = item.optString("level", "unknown").lowercase(),
+                        occurredAt = item.optLong("time", 0L),
+                        currentValue = item.optDouble("value", 0.0),
+                        baselineValue = item.optDouble("historyValue", 0.0),
+                        condition = item.optString("condition", "")
+                    ))
+                }
+            }.sortedByDescending { it.occurredAt }
+            NetworkAlertFeedState.Loaded(alerts, System.currentTimeMillis())
+        } catch (e: Exception) {
+            NetworkAlertFeedState.Failed(e.message ?: "دریافت هشدارهای شبکه ناموفق بود.")
+        }
+    }
+
     suspend fun fetchRecent(days: Int = 7): OutageFeedState = withContext(Dispatchers.IO) {
         try {
             val until = System.currentTimeMillis() / 1000
