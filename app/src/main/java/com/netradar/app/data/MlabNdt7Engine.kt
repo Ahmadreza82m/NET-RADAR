@@ -25,6 +25,8 @@ object MlabNdt7Engine {
         val download = AtomicReference<ClientResponse?>(null)
         val upload = AtomicReference<ClientResponse?>(null)
         val firstError = AtomicReference<Throwable?>(null)
+        val serverLocation = AtomicReference("M-Lab")
+        val serverHost = AtomicReference("")
         val baselineRtt = CopyOnWriteArrayList<Double>()
         val downloadRtt = CopyOnWriteArrayList<Double>()
         val uploadRtt = CopyOnWriteArrayList<Double>()
@@ -35,6 +37,11 @@ object MlabNdt7Engine {
         }
 
         val test = object : NDTTest() {
+            override fun onServerSelected(result: net.measurementlab.ndt7.android.models.NdtResult) {
+                val location = listOfNotNull(result.location?.city, result.location?.country).joinToString(", ")
+                if (location.isNotBlank()) serverLocation.set(location)
+                result.machine?.let(serverHost::set)
+            }
             override fun onDownloadProgress(clientResponse: ClientResponse) {
                 val speed = DataConverter.mbps(clientResponse)
                 mainHandler.post { onStage("دریافت از شبکه اندازه‌گیری: %.1f Mbps".format(speed)) }
@@ -86,7 +93,9 @@ object MlabNdt7Engine {
                                     pingMs = base,
                                     jitterMs = jitter,
                                     downloadLatencyMs = downLoaded,
-                                    uploadLatencyMs = upLoaded
+                                    uploadLatencyMs = upLoaded,
+                                    serverLocation = serverLocation.get(),
+                                    serverHost = serverHost.get()
                                 )
                             )
                         }
