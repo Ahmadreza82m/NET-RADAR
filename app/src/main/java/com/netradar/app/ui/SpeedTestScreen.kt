@@ -47,8 +47,13 @@ fun SpeedTestScreen() {
     var running by remember { mutableStateOf(false) }
     var stage by remember { mutableStateOf("آماده اندازه‌گیری") }
     var result by remember { mutableStateOf<SpeedTestResult?>(null) }
+    val currentSample = liveSamples.lastOrNull()
+    val displaySpeed = if (running) currentSample?.speedMbps else result?.downloadMbps
+    val gaugeLabel = if (running && currentSample != null) {
+        if (currentSample.direction == SpeedDirection.DOWNLOAD) "Mbps دانلود" else "Mbps آپلود"
+    } else "Mbps دانلود"
     val gaugeProgress by animateFloatAsState(
-        targetValue = ((result?.downloadMbps ?: 0.0) / 500.0).toFloat().coerceIn(0f, 1f),
+        targetValue = ((displaySpeed ?: 0.0) / 500.0).toFloat().coerceIn(0f, 1f),
         animationSpec = tween(850), label = "speedGauge"
     )
 
@@ -121,8 +126,8 @@ fun SpeedTestScreen() {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Rounded.NetworkCheck, null, tint = Cyan, modifier = Modifier.size(27.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text(result?.downloadMbps?.let { "%.1f".format(it) } ?: "—", color = TextPrimary, fontSize = 39.sp, fontWeight = FontWeight.Bold)
-                        Text("Mbps دانلود", color = Muted, fontSize = 12.sp)
+                        Text(displaySpeed?.let { "%.1f".format(it) } ?: "—", color = TextPrimary, fontSize = 39.sp, fontWeight = FontWeight.Bold)
+                        Text(gaugeLabel, color = Muted, fontSize = 12.sp)
                         Spacer(Modifier.height(6.dp))
                         Text("۰                                      ۵۰۰+", color = Color(0xFF647A95), fontSize = 9.sp)
                     }
