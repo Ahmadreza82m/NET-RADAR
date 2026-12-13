@@ -36,6 +36,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
 @Composable
 fun NetworkCenterScreen(network: NetworkSnapshot) {
     val context = LocalContext.current
@@ -186,6 +188,34 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             Text("نتیجه مقصدها", color = TextPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Spacer(Modifier.height(8.dp))
             probes.forEach { ProbeCard(it) }
+        }
+        if (probes.isNotEmpty()) {
+            val reachable = probes.count { it.state != ProbeState.UNREACHABLE }
+            val failed = probes.size - reachable
+            val slow = probes.any { it.state == ProbeState.SLOW }
+            val (diagnosisTitle, diagnosisText, diagnosisColor, confidence) = when {
+                !network.connected -> Quadruple("اتصال شبکه برقرار نیست", "گوشی در حال حاضر شبکه فعالی گزارش نمی‌کند.", Danger, "اطمینان بالا")
+                reachable == probes.size && network.validated -> Quadruple("مقصدهای آزمایشی در دسترس‌اند", "در زمان بررسی، هر سه مقصد پاسخ داده‌اند؛ این نتیجه سلامت همه سرویس‌ها را تضمین نمی‌کند.", Good, "اطمینان متوسط")
+                reachable == 0 -> Quadruple("احتمال اختلال گسترده در مسیر این دستگاه", "هیچ‌یک از مقصدهای آزمایشی پاسخ نداده‌اند؛ این موضوع به‌تنهایی قطع سراسری اینترنت را اثبات نمی‌کند.", Danger, "اطمینان متوسط")
+                else -> Quadruple("دسترسی به اینترنت ناپایدار یا گزینشی است", "بعضی مقصدها پاسخ داده‌اند و بعضی ناموفق بوده‌اند؛ مشکل می‌تواند مقصد-محور یا مسیر-محور باشد.", Warning, "اطمینان متوسط")
+            }
+            Surface(color = Panel, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Insights, null, tint = Cyan, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("تحلیل مبتنی بر شواهد", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.weight(1f))
+                        Text(confidence, color = Muted, fontSize = 9.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(diagnosisTitle, color = diagnosisColor, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(diagnosisText, color = Muted, fontSize = 10.sp, lineHeight = 16.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("$reachable مقصد از ${probes.size} مقصد پاسخ داده‌اند • $failed ناموفق${if (slow) " • پاسخ کند مشاهده شد" else ""}", color = TextPrimary, fontSize = 9.sp)
+                }
+            }
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
