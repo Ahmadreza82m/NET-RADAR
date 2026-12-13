@@ -1,0 +1,112 @@
+// Modified for NETRADAR from M-Lab's ndt7-client-android (Apache-2.0).
+package net.measurementlab.ndt7.android
+
+import com.google.gson.Gson
+import net.measurementlab.ndt7.android.models.CallbackRegistry
+import net.measurementlab.ndt7.android.models.HostnameResponse
+import net.measurementlab.ndt7.android.models.NdtUrls
+import net.measurementlab.ndt7.android.utils.HttpClientFactory
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
+import java.util.concurrent.TimeUnit
+
+abstract class NDTTest(private val httpClient: OkHttpClient = HttpClientFactory.createHttpClient()) : DataPublisher {
+    private var downloader: Downloader? = null
+    private var uploader: Uploader? = null
+    private var executor: ExecutorService? = null
+    private val runLock = Semaphore(1)
+
+    fun startTest(testType: TestType) {
+        if (!runLock.tryAcquire()) {
+            onFinished(null, IllegalStateException("A test is already running."), testType)
+            return
+        }
+        val transferLock = Semaphore(1)
+        executor = Executors.newSingleThreadExecutor()
+        getHostname().enqueue(object : Callback {
+            override fun onFailure(call: Call, error: IOException) {
+                onFinished(null, error, testType)
+                executor?.shutdown()
+                runLock.release()
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                try {
+                    if (!response.isSuccessful) error("M-Lab Locate returned HTTP ${response.code}")
+                    val json = response.body?.string() ?: error("M-Lab Locate returned an empty response.")
+                    val results = Gson().fromJson(json, HostnameResponse::class.java).results.orEmpty()
+                    val chosen = results.firstOrNull { it.urls.downloadWss.isNotBlank() && it.urls.uploadWss.isNotBlank() }
+                        ?: error("No NDT7 server is currently available.")
+                    selectTestType(testType, chosen.urls, transferLock)
+                } catch (e: Exception) {
+                    onFinished(null, e, testType)
+                    executor?.shutdown()
+                    runCatching { runLock.release() }
+                } finally {
+                    response.close()
+                }
+            }
+        })
+    }
+
+    fun stopTest() {
+        downloader?.cancel()
+        uploader?.cancel()
+        executor?.shutdownNow()
+        runCatching { runLock.release() }
+    }
+
+    private fun selectTestType(testType: TestType, urls: NdtUrls, transferLock: Semaphore) {
+        val service = requireNotNull(executor)
+        when (testType) {
+            TestType.DOWNLOAD -> service.submit { startDownload(urls.downloadWss, service, transferLock) }
+            TestType.UPLOAD -> service.submit { startUpload(urls.uploadWss, service, transferLock) }
+            TestType.DOWNLOAD_AND_UPLOAD -> {
+                service.submit { startDownload(urls.downloadWss, service, transferLock) }
+                service.submit { startUpload(urls.uploadWss, service, transferLock) }
+            }
+        }
+        service.shutdown()
+        try {
+            service.awaitTermination(45, TimeUnit.SECONDS)
+        } finally {
+            runCatching { runLock.release() }
+        }
+    }
+
+    private fun startDownload(url: String, service: ExecutorService, lock: Semaphore) {
+        if (!lock.tryAcquire(20, TimeUnit.SECONDS)) error("Timed out waiting to start download.")
+        val registry = CallbackRegistry(this::onDownloadProgress, this::onMeasurementDownloadProgress, this::onFinished)
+        downloader = Downloader(registry, service, lock).also { it.beginDownload(url, httpClient) }
+    }
+
+    private fun startUpload(url: String, service: ExecutorService, lock: Semaphore) {
+        if (!lock.tryAcquire(20, TimeUnit.SECONDS)) error("Timed out waiting to start upload.")
+        val registry = CallbackRegistry(this::onUploadProgress, this::onMeasurementUploadProgress, this::onFinished)
+        uploader = Uploader(registry, service, lock)
+        uploader?.beginUpload(url, httpClient)
+    }
+
+    private fun getHostname(): Call {
+        val url = "https://locate.measurementlab.net/v2/nearest/ndt/ndt7?client_name=NETRADAR&client_version=1.0.0"
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "NETRADAR/1.0.0 (Android; M-Lab NDT7)")
+            .get()
+            .build()
+        return httpClient.newCall(request)
+    }
+
+    enum class TestType(val value: String) {
+        UPLOAD("upload"),
+        DOWNLOAD("download"),
+        DOWNLOAD_AND_UPLOAD("download_and_upload")
+    }
+}
