@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-enum class NetworkEventType { CONNECTED, DISCONNECTED, INTERNET_RESTORED, INTERNET_LOST, NETWORK_CHANGED }
+enum class NetworkEventType { CONNECTED, DISCONNECTED, INTERNET_RESTORED, INTERNET_LOST, NETWORK_CHANGED, QUALITY_DEGRADED, QUALITY_RECOVERED }
 
 data class NetworkEvent(
     val id: Long,
