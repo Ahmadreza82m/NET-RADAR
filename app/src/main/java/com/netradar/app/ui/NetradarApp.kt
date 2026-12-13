@@ -186,14 +186,3 @@ private fun QuickMetric(title: String, value: String, unit: String, icon: androi
         }
     }
 }
-
-@Composable
-private fun PlaceholderScreen(title: String, description: String) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Rounded.Radar, null, tint = Cyan, modifier = Modifier.size(52.dp))
-        Spacer(Modifier.height(18.dp))
-        Text(title, color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(description, color = Muted, fontSize = 13.sp)
-    }
-}
