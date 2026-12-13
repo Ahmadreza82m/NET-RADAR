@@ -50,6 +50,16 @@ class NetworkQualityAnalyzerTest {
         assertEquals(1_800L, result.medianLatencyMs)
     }
 
+    @Test fun evenSampleCountUsesTheAverageOfMiddleValues() {
+        val result = NetworkQualityAnalyzer.assess(listOf(
+            probe(ProbeState.REACHABLE, 100),
+            probe(ProbeState.REACHABLE, 200),
+            probe(ProbeState.REACHABLE, 300),
+            probe(ProbeState.REACHABLE, 400)
+        ))
+        assertEquals(250L, result!!.medianLatencyMs)
+    }
+
     @Test fun emptyProbeSetHasNoAssessment() {
         assertNull(NetworkQualityAnalyzer.assess(emptyList()))
     }
