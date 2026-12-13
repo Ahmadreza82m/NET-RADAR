@@ -8,7 +8,8 @@ This checklist is the acceptance plan for the first installable release. Items a
 - [ ] Speed result calculations: loaded latency and bufferbloat deltas.
 - [ ] Database migration from every supported schema version.
 - [ ] Android instrumentation smoke tests: dashboard, speed-test, network-center, history and settings navigation.
-- [ ] History retention limits.
+- [ ] History retention limits and deterministic ordering when test timestamps match.
+- [ ] Combined data-volume display remains correct for negative or overflowing byte totals.
 
 ## Device and UI
 
@@ -44,7 +45,8 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] IODA data refreshes without overlapping requests and displays partial source failures honestly.
 - [ ] Regional map remains available offline and labels incomplete public data honestly.
 - [ ] Local diagnosis does not claim a nationwide outage from one device's probes.
-- [ ] Event timeline records transitions and respects the retention limit.
+- [ ] Event timeline records transitions once, keeps deterministic ordering for equal timestamps and respects the retention limit.
+- [ ] Repeated foreground/resume refreshes do not launch overlapping local-history reads.
 
 ## Background monitoring and privacy
 
