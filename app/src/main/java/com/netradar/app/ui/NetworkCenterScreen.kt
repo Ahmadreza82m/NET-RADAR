@@ -405,9 +405,7 @@ private fun NetworkAlertCard(alert: PublicNetworkAlert) {
         "merit-nt" -> "تلسکوپ شبکه"
         else -> alert.source
     }
-    val drop = if (alert.baselineValue > 0.0 && alert.currentValue < alert.baselineValue) {
-        ((alert.baselineValue - alert.currentValue) / alert.baselineValue * 100).toInt()
-    } else null
+    val drop = calculateAlertDropPercent(alert.currentValue, alert.baselineValue)
     Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
         Column(Modifier.padding(13.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -421,8 +419,8 @@ private fun NetworkAlertCard(alert: PublicNetworkAlert) {
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("مقدار فعلی: ${alert.currentValue.toInt()}", color = Muted, fontSize = 9.sp)
-                Text("خط مبنا: ${alert.baselineValue.toInt()}", color = Muted, fontSize = 9.sp)
+                Text("مقدار فعلی: ${"%.0f".format(alert.currentValue)}", color = Muted, fontSize = 9.sp)
+                Text("خط مبنا: ${"%.0f".format(alert.baselineValue)}", color = Muted, fontSize = 9.sp)
                 Text(drop?.let { "افت $it٪" } ?: "افت نامشخص", color = if (drop != null && drop >= 20) Warning else Muted, fontSize = 9.sp)
             }
             Spacer(Modifier.height(5.dp))
