@@ -254,8 +254,9 @@ fun NetworkCenterScreen(network: NetworkSnapshot) {
             TextButton(onClick = {
                 scope.launch { refreshPublicFeeds() }
             }, enabled = !loadingOutages) {
-                Icon(Icons.Rounded.Refresh, null, tint = Cyan)
-                Text("بروزرسانی", color = Cyan, fontSize = 10.sp)
+                if (loadingOutages) CircularProgressIndicator(modifier = Modifier.size(14.dp), color = Cyan, strokeWidth = 2.dp)
+                else Icon(Icons.Rounded.Refresh, null, tint = Cyan)
+                Text(if (loadingOutages) "در حال دریافت…" else "بروزرسانی", color = Cyan, fontSize = 10.sp)
             }
         }
         when (val feed = outageFeed) {
