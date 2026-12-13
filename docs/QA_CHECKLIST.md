@@ -35,6 +35,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] Download/upload payload volume and 250 MB per-direction cap.
 - [ ] Cancel during locate, download and upload without leaving sockets or jobs active.
 - [ ] Repeated start/stop and timeout paths release the NDT7 run lock exactly once; a cancelled run cannot unlock a newer run.
+- [ ] NDT7 run lock remains held until both asynchronous WebSocket transfers finish, not merely until transfer-launch tasks exit.
 - [ ] Cancelled or timed-out NDT7 runs ignore late SDK callbacks and do not publish stale progress.
 - [ ] Locate, transfer-task, and WebSocket failures reach the UI instead of waiting for the outer timeout.
 - [ ] No false zero values when measurements are unavailable.
