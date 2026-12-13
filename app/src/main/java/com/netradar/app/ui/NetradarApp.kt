@@ -158,7 +158,7 @@ private fun Dashboard(network: NetworkSnapshot, onOpenTest: () -> Unit, onOpenSe
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text(if (latest == null) "هنوز تستی ثبت نشده است" else "آخرین نتیجه ذخیره‌شده نمایش داده می‌شود", color = Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
+        Text(if (!latestLoaded) "در حال بارگذاری تاریخچه…" else if (latest == null) "هنوز تستی ثبت نشده است" else "آخرین نتیجه ذخیره‌شده نمایش داده می‌شود", color = Color(0xFF63758D), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp))
     }
 }
 
