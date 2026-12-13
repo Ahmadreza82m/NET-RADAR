@@ -22,7 +22,7 @@ object NetworkQualityAnalyzer {
             latencies.size % 2 == 0 -> (latencies[latencies.size / 2 - 1] + latencies[latencies.size / 2]) / 2L
             else -> latencies[latencies.size / 2]
         }
-        val degraded = failed >= 2 || slow >= 2 || median >= 1_800L
+        val degraded = failed + slow >= 2 || median >= 1_800L
         return NetworkQualityAssessment(reachable, failed, slow, serviceErrors, median, degraded)
     }
 }
