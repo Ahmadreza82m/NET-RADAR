@@ -1,5 +1,6 @@
 package com.netradar.app.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,6 +48,8 @@ class NetworkDiagnostics {
                 code in 200..499 -> ProbeResult(name, endpoint, ProbeState.SLOW, latency, "پاسخ کند؛ HTTP $code")
                 else -> ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, "خطای سرور HTTP $code")
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             val latency = (System.nanoTime() - start) / 1_000_000
             ProbeResult(name, endpoint, ProbeState.UNREACHABLE, latency, e.message ?: "عدم دسترسی")
