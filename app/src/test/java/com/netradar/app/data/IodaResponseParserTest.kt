@@ -1,6 +1,7 @@
 package com.netradar.app.data
 
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -16,6 +17,55 @@ class IodaResponseParserTest {
         assertThrows(IllegalArgumentException::class.java) {
             IodaOutageRepository(countryCode = "IR/../")
         }
+    }
+
+    @Test
+    fun clippedEventEndDoesNotClaimRecoveryOrConfirmedDuration() {
+        val event = parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"IR","from":900,"until":1000,"duration":100}"""),
+            "IR",
+            1000
+        )!!
+        assertEquals(0L, event.durationSeconds)
+        assertEquals(null, event.isOngoing)
+    }
+
+    @Test
+    fun actualEndBeforeWindowBoundaryIsReportedAsRecovered() {
+        val event = parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"IR","from":900,"until":950}"""),
+            "IR",
+            1000
+        )!!
+        assertEquals(50L, event.durationSeconds)
+        assertEquals(false, event.isOngoing)
+    }
+
+    @Test
+    fun missingEndDoesNotInventDurationOrRecovery() {
+        val event = parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"IR","from":900,"duration":25}"""),
+            "IR",
+            1000
+        )!!
+        assertEquals(0L, event.durationSeconds)
+        assertEquals(null, event.isOngoing)
+    }
+
+    @Test
+    fun outageDurationIsCappedAtThirtyOneDays() {
+        val event = parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"IR","from":1,"until":4000000,"duration":4000000}"""),
+            "IR",
+            5000000
+        )!!
+        assertEquals(31L * 86_400L, event.durationSeconds)
+    }
+
+    @Test
+    fun outageWithMissingOrWrongEntityIsDiscarded() {
+        assertEquals(null, parseIodaOutageEvent(JSONObject("""{"from":900,"until":950}"""), "IR", 1000))
+        assertEquals(null, parseIodaOutageEvent(JSONObject("""{"entityType":"country","entityCode":"US","from":900,"until":950}"""), "IR", 1000))
     }
 
     @Test
