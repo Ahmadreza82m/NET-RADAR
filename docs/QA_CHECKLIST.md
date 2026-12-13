@@ -46,6 +46,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] IODA country event and ASN alert success, empty and failure states.
 - [ ] IODA rejects unknown response envelopes instead of misreporting them as empty feeds.
 - [ ] IODA filters incomplete records with missing entity codes or invalid event timestamps.
+- [ ] IODA events ending at the requested window boundary are not labeled recovered; clipped duration is not presented as a confirmed full duration.
 - [ ] IODA response parser unit tests cover raw arrays, supported envelopes, empty arrays, null error fields, malformed JSON, wrong collection types, empty bodies, API errors and unknown schemas.
 - [ ] IODA data refreshes without overlapping requests and displays partial source failures honestly.
 - [ ] Regional map remains available offline and labels incomplete public data honestly.
