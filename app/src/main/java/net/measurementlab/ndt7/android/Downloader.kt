@@ -34,7 +34,6 @@ internal class Downloader(
     }
 
     override fun onMessage(webSocket: WebSocket, text: String) {
-        numBytes += text.toByteArray().size.toDouble()
         updateProgress()
         runCatching { gson.fromJson(text, Measurement::class.java) }
             .getOrNull()?.let(callbacks.measurementProgressCbk)
