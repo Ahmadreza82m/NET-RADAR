@@ -406,8 +406,8 @@ private fun PublicOutageCard(event: PublicOutageEvent) {
 
 @Composable
 private fun ProbeCard(probe: ProbeResult) {
-    val color = when (probe.state) { ProbeState.REACHABLE -> Good; ProbeState.SLOW -> Warning; ProbeState.UNREACHABLE -> Danger }
-    val label = when (probe.state) { ProbeState.REACHABLE -> "در دسترس"; ProbeState.SLOW -> "کند"; ProbeState.UNREACHABLE -> "ناموفق" }
+    val color = when (probe.state) { ProbeState.REACHABLE -> Good; ProbeState.SLOW, ProbeState.SERVICE_ERROR -> Warning; ProbeState.UNREACHABLE -> Danger }
+    val label = when (probe.state) { ProbeState.REACHABLE -> "در دسترس"; ProbeState.SLOW -> "کند"; ProbeState.SERVICE_ERROR -> "خطای سرویس"; ProbeState.UNREACHABLE -> "ناموفق" }
     Surface(color = Panel, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)) {
         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(8.dp).background(color, RoundedCornerShape(50)))
