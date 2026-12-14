@@ -87,6 +87,26 @@ class IodaResponseParserTest {
     }
 
     @Test
+    fun missingLocationNameFallsBackToTheRequestedCountryCode() {
+        val event = parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"US","from":900,"until":950}"""),
+            "US",
+            1000
+        )!!
+        assertEquals("US", event.location)
+    }
+
+    @Test
+    fun blankLocationNameFallsBackToTheRequestedCountryCode() {
+        val event = parseIodaOutageEvent(
+            JSONObject("""{"entityType":"country","entityCode":"DE","location_name":"","from":900,"until":950}"""),
+            "DE",
+            1000
+        )!!
+        assertEquals("DE", event.location)
+    }
+
+    @Test
     fun outageWithMissingOrWrongEntityIsDiscarded() {
         assertEquals(null, parseIodaOutageEvent(JSONObject("""{"from":900,"until":950}"""), "IR", 1000))
         assertEquals(null, parseIodaOutageEvent(JSONObject("""{"entityType":"country","entityCode":"US","from":900,"until":950}"""), "IR", 1000))
