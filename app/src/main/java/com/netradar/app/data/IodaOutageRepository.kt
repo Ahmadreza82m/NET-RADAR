@@ -101,7 +101,7 @@ internal fun parseIodaOutageEvent(
     return PublicOutageEvent(
         source = item.optString("datasource", "IODA"),
         countryCode = entityCode,
-        location = item.optString("location_name", "ایران"),
+        location = item.optString("location_name").takeIf { it.isNotBlank() } ?: countryCode,
         startedAt = start,
         durationSeconds = duration,
         score = item.optDouble("score", 0.0).takeIf { it.isFinite() } ?: 0.0,
