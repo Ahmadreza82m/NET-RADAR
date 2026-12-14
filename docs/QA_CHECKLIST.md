@@ -54,6 +54,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] ASN alert drop percentages handle invalid, negative and extreme numeric values without overflow.
 - [ ] IODA rejects unknown response envelopes instead of misreporting them as empty feeds.
 - [ ] IODA filters incomplete records with missing entity codes or invalid event timestamps, and discards events whose end is not after their start.
+- [ ] IODA event location fallback uses the requested country code and never labels a non-default country as Iran.
 - [ ] IODA event parser tests cover clipped ends (including supplied duration), confirmed ends, missing end times, missing/wrong entities and the 31-day duration cap.
 - [ ] IODA response parser unit tests cover raw arrays, supported envelopes, empty arrays, null error fields, malformed JSON, wrong collection types, empty bodies, API errors and unknown schemas.
 - [ ] IODA data refreshes without overlapping requests and displays partial source failures honestly.
