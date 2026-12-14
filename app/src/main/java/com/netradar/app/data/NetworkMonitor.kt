@@ -24,6 +24,18 @@ data class NetworkSnapshot(
     val label: String = "بدون اتصال"
 )
 
+internal fun detectConnectivityEvent(
+    previous: NetworkSnapshot,
+    current: NetworkSnapshot
+): NetworkEventType? = when {
+    !previous.connected && current.connected -> NetworkEventType.CONNECTED
+    previous.connected && !current.connected -> NetworkEventType.DISCONNECTED
+    !previous.validated && current.validated -> NetworkEventType.INTERNET_RESTORED
+    previous.validated && !current.validated -> NetworkEventType.INTERNET_LOST
+    previous.kind != current.kind -> NetworkEventType.NETWORK_CHANGED
+    else -> null
+}
+
 class NetworkMonitor(context: Context) : AutoCloseable {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(ConnectivityManager::class.java)
@@ -68,15 +80,7 @@ class NetworkMonitor(context: Context) : AutoCloseable {
             val old = previous
             previous = snapshot
             _state.value = snapshot
-            val detected = when {
-                !old.connected && snapshot.connected -> NetworkEventType.CONNECTED
-                old.connected && !snapshot.connected -> NetworkEventType.DISCONNECTED
-                !old.validated && snapshot.validated -> NetworkEventType.INTERNET_RESTORED
-                old.validated && !snapshot.validated -> NetworkEventType.INTERNET_LOST
-                old.kind != snapshot.kind -> NetworkEventType.NETWORK_CHANGED
-                else -> null
-            }
-            snapshot to detected
+            snapshot to detectConnectivityEvent(old, snapshot)
         }
 
         if (event != null) {
