@@ -5,6 +5,7 @@ This checklist is the acceptance plan for the first installable release. Items a
 ## Automated unit tests
 
 - [ ] Network quality classifier: healthy, slow, failed, even-sized, empty, negative-latency and extreme-value samples.
+- [ ] Connectivity event classifier: connected, disconnected, internet validation lost/restored, transport changes, unchanged state and simultaneous transitions.
 - [ ] Speed result calculations: loaded latency and bufferbloat deltas.
 - [ ] HTTP probe classification: reachable 2xx–4xx, server-error 5xx, invalid status codes and slow responses.
 - [ ] IODA event parser: supported envelopes, malformed/unknown schemas, clipped and invalid event intervals.
