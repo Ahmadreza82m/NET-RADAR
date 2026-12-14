@@ -37,6 +37,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] RTT, jitter, loaded latency, retransmission ratio and within-test variation.
 - [ ] Download/upload payload volume and 250 MB per-direction cap.
 - [ ] Cancel during locate, download and upload without leaving sockets or jobs active.
+- [ ] Leaving the speed-test page cancels the active NDT7 coroutine and transfer; returning does not show stale progress or a stale result.
 - [ ] Repeated start/stop and timeout paths release the NDT7 run lock exactly once; a cancelled run cannot unlock a newer run.
 - [ ] NDT7 run lock remains held until both asynchronous WebSocket transfers finish, not merely until transfer-launch tasks exit.
 - [ ] Cancelled or timed-out NDT7 runs ignore late SDK callbacks and do not publish stale progress.
@@ -63,6 +64,7 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 - [ ] Local diagnosis does not claim a nationwide outage from one device's probes.
 - [ ] Event timeline records transitions once, keeps deterministic ordering for equal timestamps and respects the retention limit.
 - [ ] Repeated foreground/resume refreshes do not launch overlapping local-history reads.
+- [ ] Leaving the network-center page cancels its diagnostics, public-feed and history-refresh jobs; returning starts cleanly without duplicate work.
 
 ## Background monitoring and privacy
 
