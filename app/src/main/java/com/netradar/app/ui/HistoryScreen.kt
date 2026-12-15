@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
+import com.netradar.app.data.HistoryByteCount
 import com.netradar.app.data.SpeedTestHistoryStore
 import com.netradar.app.data.SpeedTestResult
 import com.netradar.app.ui.theme.*
@@ -131,17 +132,7 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
     }
 }
 
-private fun safeByteTotal(first: Long, second: Long): Long {
-    val a = first.coerceAtLeast(0L)
-    val b = second.coerceAtLeast(0L)
-    return if (Long.MAX_VALUE - a < b) Long.MAX_VALUE else a + b
-}
 
-private fun formatHistoryBytes(bytes: Long): String {
-    val safeBytes = bytes.coerceAtLeast(0L)
-    val mb = safeBytes / 1_000_000.0
-    return if (mb >= 1.0) "%.1f MB".format(mb) else "%.0f KB".format(safeBytes / 1_000.0)
-}
 
 @Composable
 private fun HistoryCard(item: SpeedTestResult) {
@@ -150,7 +141,7 @@ private fun HistoryCard(item: SpeedTestResult) {
         Column(Modifier.padding(15.dp)) {
             Text(date, color = Muted, fontSize = 10.sp)
             Text("سرور: ${item.serverLocation}${item.serverHost.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""}", color = Muted, fontSize = 9.sp)
-            Text("حجم تست: ${formatHistoryBytes(safeByteTotal(item.downloadBytes, item.uploadBytes))}", color = Muted, fontSize = 9.sp)
+            Text("حجم تست: ${HistoryByteCount.format(HistoryByteCount.totalOrUnavailable(item.downloadBytes, item.uploadBytes))}", color = Muted, fontSize = 9.sp)
             if (item.uploadMetricSource == "client-estimate") Text("آپلود: تخمین سمت دستگاه", color = Warning, fontSize = 9.sp)
             Spacer(Modifier.height(11.dp))
             Row(Modifier.fillMaxWidth()) {
