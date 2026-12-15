@@ -13,6 +13,7 @@ This checklist is the acceptance plan for the first installable release. Items a
 - [ ] Database migration from every supported schema version.
 - [ ] Android instrumentation smoke tests: dashboard, speed-test, network-center, history and settings navigation.
 - [ ] History retention limits and deterministic ordering when test timestamps match.
+- [ ] History trend chart skips invalid or unavailable speed samples and breaks the line across missing values instead of plotting them as zero.
 - [ ] Combined data-volume display remains correct for negative or overflowing byte totals.
 
 ## Device and UI
