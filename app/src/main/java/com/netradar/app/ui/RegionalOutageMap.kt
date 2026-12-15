@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.netradar.app.ui.theme.*
 import org.json.JSONObject
 
 private data class RegionalShape(val code: String, val name: String, val paths: List<List<Pair<Float, Float>>>)
