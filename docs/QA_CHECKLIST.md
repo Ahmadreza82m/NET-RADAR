@@ -10,9 +10,12 @@ This checklist is the acceptance plan for the first installable release. Items a
 - [ ] HTTP probe classification: reachable 2xx–4xx, server-error 5xx, invalid status codes and slow responses.
 - [ ] IODA event parser: supported envelopes, malformed/unknown schemas, clipped and invalid event intervals.
 - [ ] ASN alert percentage calculations: negative, non-finite and extreme numeric inputs.
+- [ ] History metric sanitizer: finite measurements, -1 unavailable sentinel, invalid values and percentage bounds.
 - [ ] Database migration from every supported schema version.
 - [ ] Android instrumentation smoke tests: dashboard, speed-test, network-center, history and settings navigation.
 - [ ] History retention limits and deterministic ordering when test timestamps match.
+- [ ] History save plus retention cleanup is atomic when an insert or cleanup fails.
+- [ ] Network-event insert plus retention cleanup is atomic when an insert or cleanup fails.
 - [ ] History trend chart skips invalid or unavailable speed samples and breaks the line across missing values instead of plotting them as zero.
 - [ ] Combined data-volume display remains correct for negative or overflowing byte totals.
 
@@ -30,7 +33,6 @@ Target device for first acceptance: Samsung Galaxy A24, Android 16, 8 GB RAM.
 ## Speed test
 
 - [ ] NDT7 summary math: invalid sample filtering, overflow-safe median, bounded speed variation, and microsecond-based interval throughput calculations.
-
 - [ ] M-Lab Locate API success and failure states.
 - [ ] Explicit privacy consent before first NDT7 test.
 - [ ] Download and upload measurements and selected server metadata.
