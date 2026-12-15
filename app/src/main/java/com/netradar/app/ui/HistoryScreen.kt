@@ -13,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
@@ -110,25 +109,24 @@ private fun HistoryTrendCard(data: List<SpeedTestResult>) {
                     val y = top + (bottom - top) * line / 3f
                     drawLine(Color(0xFF29394E), Offset(left, y), Offset(right, y), strokeWidth = 1.dp.toPx())
                 }
-                fun makePath(selector: (SpeedTestResult) -> Double): Pair<Path, List<Offset>> {
-                    val points = data.mapIndexed { index, item ->
+                fun drawSeries(selector: (SpeedTestResult) -> Double, color: Color, strokeWidth: Float) {
+                    var previous: Offset? = null
+                    data.forEachIndexed { index, item ->
+                        val metric = selector(item)
+                        if (!metric.isFinite() || metric < 0.0) {
+                            previous = null
+                            return@forEachIndexed
+                        }
                         val x = if (data.size == 1) (left + right) / 2f else left + (right - left) * index / (data.size - 1).toFloat()
-                        val metric = selector(item).takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
                         val y = bottom - (bottom - top) * (metric / maximum).toFloat().coerceIn(0f, 1f)
-                        Offset(x, y)
+                        val point = Offset(x, y)
+                        previous?.let { drawLine(color, it, point, strokeWidth = strokeWidth) }
+                        drawCircle(color, radius = 2.8.dp.toPx(), center = point)
+                        previous = point
                     }
-                    val path = Path()
-                    points.forEachIndexed { index, point ->
-                        if (index == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
-                    }
-                    return path to points
                 }
-                val (downloadPath, downloadPoints) = makePath { it.downloadMbps }
-                val (uploadPath, uploadPoints) = makePath { it.uploadMbps }
-                if (downloadPoints.size >= 2) drawPath(downloadPath, color = Cyan, style = Stroke(width = 2.4.dp.toPx()))
-                if (uploadPoints.size >= 2) drawPath(uploadPath, color = Blue, style = Stroke(width = 2.2.dp.toPx()))
-                downloadPoints.forEach { drawCircle(Cyan, radius = 2.8.dp.toPx(), center = it) }
-                uploadPoints.forEach { drawCircle(Blue, radius = 2.8.dp.toPx(), center = it) }
+                drawSeries({ it.downloadMbps }, Cyan, 2.4.dp.toPx())
+                drawSeries({ it.uploadMbps }, Blue, 2.2.dp.toPx())
             }
         }
     }
