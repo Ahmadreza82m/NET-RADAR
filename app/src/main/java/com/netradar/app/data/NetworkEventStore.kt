@@ -38,8 +38,15 @@ class NetworkEventStore(context: Context) : SQLiteOpenHelper(context, "netradar_
             put("detail", detail)
             put("occurred_at", System.currentTimeMillis())
         }
-        writableDatabase.insert("network_events", null, values)
-        writableDatabase.execSQL("DELETE FROM network_events WHERE id NOT IN (SELECT id FROM network_events ORDER BY occurred_at DESC, id DESC LIMIT 2000)")
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("network_events", null, values)
+            db.execSQL("DELETE FROM network_events WHERE id NOT IN (SELECT id FROM network_events ORDER BY occurred_at DESC, id DESC LIMIT 2000)")
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun recent(limit: Int = 100): List<NetworkEvent> {
