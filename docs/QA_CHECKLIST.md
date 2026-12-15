@@ -17,7 +17,7 @@ This checklist is the acceptance plan for the first installable release. Items a
 - [ ] History save plus retention cleanup is atomic when an insert or cleanup fails.
 - [ ] Network-event insert plus retention cleanup is atomic when an insert or cleanup fails.
 - [ ] History trend chart skips invalid or unavailable speed samples and breaks the line across missing values instead of plotting them as zero.
-- [ ] Combined data-volume display remains correct for negative or overflowing byte totals.
+- [ ] Combined data-volume display shows unavailable for negative or overflowing byte totals instead of silently clamping or wrapping.
 
 ## Device and UI
 
