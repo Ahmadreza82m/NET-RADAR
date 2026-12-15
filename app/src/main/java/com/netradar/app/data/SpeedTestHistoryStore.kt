@@ -38,12 +38,8 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
             db.execSQL("ALTER TABLE speed_tests ADD COLUMN server_location TEXT NOT NULL DEFAULT 'M-Lab'")
             db.execSQL("ALTER TABLE speed_tests ADD COLUMN server_host TEXT NOT NULL DEFAULT ''")
         }
-        if (oldVersion < 4) {
-            db.execSQL("ALTER TABLE speed_tests ADD COLUMN upload_metric_source TEXT NOT NULL DEFAULT 'server'")
-        }
-        if (oldVersion < 5) {
-            db.execSQL("ALTER TABLE speed_tests ADD COLUMN tcp_retransmission_pct REAL NOT NULL DEFAULT -1")
-        }
+        if (oldVersion < 4) db.execSQL("ALTER TABLE speed_tests ADD COLUMN upload_metric_source TEXT NOT NULL DEFAULT 'server'")
+        if (oldVersion < 5) db.execSQL("ALTER TABLE speed_tests ADD COLUMN tcp_retransmission_pct REAL NOT NULL DEFAULT -1")
         if (oldVersion < 6) {
             db.execSQL("ALTER TABLE speed_tests ADD COLUMN download_bytes INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE speed_tests ADD COLUMN upload_bytes INTEGER NOT NULL DEFAULT 0")
@@ -55,25 +51,35 @@ class SpeedTestHistoryStore(context: Context) : SQLiteOpenHelper(context, "netra
     }
 
     fun save(result: SpeedTestResult) {
+        require(result.downloadBytes >= 0L && result.uploadBytes >= 0L) {
+            "Speed-test byte counts cannot be negative."
+        }
         val values = ContentValues().apply {
             put("tested_at", result.testedAt)
-            put("download_mbps", result.downloadMbps)
-            put("upload_mbps", result.uploadMbps)
-            put("ping_ms", result.pingMs)
-            put("jitter_ms", result.jitterMs)
-            put("download_latency_ms", result.downloadLatencyMs)
-            put("upload_latency_ms", result.uploadLatencyMs)
+            put("download_mbps", HistoryMetricSanitizer.measurement(result.downloadMbps))
+            put("upload_mbps", HistoryMetricSanitizer.measurement(result.uploadMbps))
+            put("ping_ms", HistoryMetricSanitizer.measurement(result.pingMs))
+            put("jitter_ms", HistoryMetricSanitizer.measurement(result.jitterMs))
+            put("download_latency_ms", HistoryMetricSanitizer.measurement(result.downloadLatencyMs))
+            put("upload_latency_ms", HistoryMetricSanitizer.measurement(result.uploadLatencyMs))
             put("server_location", result.serverLocation)
             put("server_host", result.serverHost)
             put("upload_metric_source", result.uploadMetricSource)
-            put("tcp_retransmission_pct", result.tcpRetransmissionPct)
+            put("tcp_retransmission_pct", HistoryMetricSanitizer.percentage(result.tcpRetransmissionPct, 100.0))
             put("download_bytes", result.downloadBytes)
             put("upload_bytes", result.uploadBytes)
-            put("download_variation_pct", result.downloadVariationPct)
-            put("upload_variation_pct", result.uploadVariationPct)
+            put("download_variation_pct", HistoryMetricSanitizer.percentage(result.downloadVariationPct, 300.0))
+            put("upload_variation_pct", HistoryMetricSanitizer.percentage(result.uploadVariationPct, 300.0))
         }
-        writableDatabase.insertOrThrow("speed_tests", null, values)
-        writableDatabase.execSQL("DELETE FROM speed_tests WHERE id NOT IN (SELECT id FROM speed_tests ORDER BY tested_at DESC, id DESC LIMIT 1000)")
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.insertOrThrow("speed_tests", null, values)
+            db.execSQL("DELETE FROM speed_tests WHERE id NOT IN (SELECT id FROM speed_tests ORDER BY tested_at DESC, id DESC LIMIT 1000)")
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     fun clear() { writableDatabase.delete("speed_tests", null, null) }
