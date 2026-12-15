@@ -208,7 +208,7 @@ fun SpeedTestScreen() {
             )
             val delta = deltas.maxOrNull() ?: -1.0
             val grade = when {
-                result == null || result.pingMs <= 0.0 || delta < 0.0 -> "—"
+                (result?.pingMs ?: 0.0) <= 0.0 || delta < 0.0 -> "—"
                 delta < 15 -> "خوب"
                 delta < 40 -> "متوسط"
                 delta < 100 -> "بالا"
