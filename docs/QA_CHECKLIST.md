@@ -11,7 +11,7 @@ This checklist is the acceptance plan for the first installable release. Items a
 - [ ] IODA event parser: supported envelopes, malformed/unknown schemas, clipped and invalid event intervals.
 - [ ] ASN alert percentage calculations: negative, non-finite and extreme numeric inputs.
 - [ ] History metric sanitizer: finite measurements, -1 unavailable sentinel, invalid values and percentage bounds.
-- [ ] Database migration from every supported schema version.
+- [ ] Android instrumentation migration test upgrades each supported speed-history schema version (v1–v6) while preserving existing rows and defaults.
 - [ ] Android instrumentation smoke tests: dashboard, speed-test, network-center, history and settings navigation.
 - [ ] History retention limits and deterministic ordering when test timestamps match.
 - [ ] History save plus retention cleanup is atomic when an insert or cleanup fails.
